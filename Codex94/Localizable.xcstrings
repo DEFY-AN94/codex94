@@ -126,13 +126,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in with the official Codex client first. You can change this choice later in Dashboard → Connection."
+            "value": "To monitor Codex, sign in with the official Codex client. You can change this choice in Dashboard → Connection."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请先在官方 Codex 客户端登录。稍后可以在「Dashboard → 连接」更改选择。"
+            "value": "如需监控 Codex，请先在官方 Codex 客户端登录。稍后可在「仪表盘 → 连接」更改选择。"
           }
         }
       }
@@ -143,13 +143,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use Claude Code or choose services…"
+            "value": "Set up Claude Code in Services…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用 Claude Code 或选择服务…"
+            "value": "前往「服务」设置 Claude Code…"
           }
         }
       }
