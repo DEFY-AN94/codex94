@@ -53,6 +53,30 @@ final class ClaudeQuotaStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: f.localCacheURL), data)
     }
 
+    func testRestartDoesNotDisplayPreviousQuotaWhileRecheckingIdentity() throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        let reset = date.addingTimeInterval(1_800)
+        try writeLocalCache(f, fiveHourUsed: 99, fetchedAt: date, resetAt: reset)
+        f.store.start()
+        reads.finish()
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.fiveHour)?.remainingPercent, 1)
+        f.store.stop()
+        try writeLocalCache(f, fiveHourUsed: 10, fetchedAt: date, resetAt: reset,
+                            account: "00000000-0000-4000-8000-000000000002")
+        f.store.start()
+        XCTAssertNil(f.store.snapshot)
+        XCTAssertNil(f.store.source)
+        XCTAssertNil(f.store.reportedAt)
+        XCTAssertEqual(f.store.connectionState, .idle)
+        XCTAssertEqual(f.store.sourceHealth(at: date).dataState, .unavailable)
+        reads.finish()
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.fiveHour)?.remainingPercent, 90)
+        XCTAssertEqual(f.store.connectionState, .connected)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
     func testDelayedReadAndQueuedOneShotCannotCrossMonitoringRestart() throws {
         let reads = ControlledLocalReads()
         let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)

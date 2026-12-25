@@ -7,13 +7,24 @@ struct ClaudeLocalReadScheduler: Sendable {
     typealias Completion = @MainActor @Sendable (ClaudeLocalUsageCacheReading) -> Void
     let submit: @MainActor @Sendable (@escaping Read, @escaping Completion) -> Task<Void, Never>?
 
-    static let background = Self { read, complete in
-        Task.detached(priority: .utility) {
-            guard !Task.isCancelled else { return }
-            let value = read()
-            guard !Task.isCancelled else { return }
-            await complete(value)
+    static var background: Self {
+        let worker = ClaudeLocalReadWorker()
+        return Self { read, complete in
+            Task(priority: .utility) {
+                guard let value = await worker.perform(read), !Task.isCancelled else { return }
+                complete(value)
+            }
         }
+    }
+}
+
+/// A synchronous file read already in progress cannot be interrupted. Serialize
+/// even across stop/start so rapidly toggling the service cannot decode several
+/// large files concurrently. Cancelled work waiting for the actor skips I/O.
+private actor ClaudeLocalReadWorker {
+    func perform(_ read: ClaudeLocalReadScheduler.Read) -> ClaudeLocalUsageCacheReading? {
+        guard !Task.isCancelled else { return nil }
+        return read()
     }
 }
 

@@ -3,6 +3,8 @@ import Foundation
 /// A bounded, run-local series of observations for a single quota cycle.
 /// No account, credentials, raw reports or model names are copied into the samples.
 struct QuotaTrend: Equatable, Sendable {
+    private static let maximumSampleAge: TimeInterval = 10 * 60
+
     struct Sample: Equatable, Sendable, Identifiable {
         let date: Date
         let remaining: Double
@@ -43,7 +45,7 @@ struct QuotaTrend: Equatable, Sendable {
     func isVisible(at now: Date) -> Bool {
         guard let last = samples.last, span >= 60, now < reset else { return false }
         let age = now.timeIntervalSince(last.date)
-        return age >= 0 && age < ClaudeQuotaFreshnessPolicy.recentReportMaximumAge
+        return age >= 0 && age < Self.maximumSampleAge
     }
 
     /// Project from the report's timestamp, never from the time the UI was opened.
@@ -79,6 +81,9 @@ struct QuotaPaceHistory: Sendable {
         provider = snapshot.provider
         var next: [String: [QuotaWindowKind: QuotaTrend]] = [:]
         for bucket in snapshot.buckets.prefix(32) {
+            // Claude's model-specific rows have no trend display. Retain only
+            // the shared windows instead of keeping unused model histories.
+            if snapshot.provider == .claude, bucket.limitID != snapshot.defaultLimitID { continue }
             var windows: [QuotaWindowKind: QuotaTrend] = [:]
             for window in bucket.windows {
                 guard let reset = window.resetsAt, reset.timeIntervalSince1970.isFinite, reset > date,

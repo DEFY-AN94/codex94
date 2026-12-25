@@ -133,7 +133,9 @@ final class ClaudeQuotaStore: ObservableObject {
         isEnabled = true
         logger.info("monitor=started")
         notificationController.configure(enabled: preferences.claudeNotifications.isEnabled)
-        refreshSetupState()
+        // Recheck local identity before projecting any source retained across
+        // a stop/start. The asynchronous read will also refresh bridge health.
+        assign(\.statuslineSetupState, installer.setupState)
         if let cliReport, isCLIUsageEnabled { resetSchedule.update(from: cliReport) }
         armPolling()
         refresh(trigger: .launch)
@@ -149,6 +151,12 @@ final class ClaudeQuotaStore: ObservableObject {
         pollingTask = nil
         isEnabled = false
         paceHistory.reset()
+        report = nil
+        assign(\.snapshot, nil)
+        assign(\.source, nil)
+        assign(\.reportedAt, nil)
+        assign(\.lastIssue, nil)
+        assign(\.connectionState, .idle)
         publishHistory(nil)
         logger.info("monitor=stopped")
         nextBackgroundRefreshAt = nil

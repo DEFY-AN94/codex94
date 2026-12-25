@@ -47,6 +47,26 @@ final class ClaudeLocalReadQueueTests: XCTestCase {
         XCTAssertEqual(result, .absent)
     }
 
+    func testSettleWaitsForTheSupersedingBackgroundRead() async {
+        let queue = ClaudeLocalReadQueue(scheduler: .background)
+        var delivered: [ClaudeLocalReadQueue.Purpose] = []
+        func submit(_ purpose: ClaudeLocalReadQueue.Purpose, force: Bool = false) {
+            queue.request(purpose, force: force, read: { forced in
+                .init(outcome: forced ? .absent : .unchanged, stamp: nil)
+            }) { reading, completed in
+                XCTAssertEqual(reading.outcome, .absent)
+                delivered.append(completed)
+            }
+        }
+        // Both requests arrive in the same main-actor turn, before delivery.
+        submit(.poll)
+        submit(.refresh(.systemWake), force: true)
+        XCTAssertTrue(queue.isReading)
+        await queue.settle()
+        XCTAssertFalse(queue.isReading)
+        XCTAssertEqual(delivered, [.refresh(.systemWake)])
+    }
+
     func testBurstRechecksOnceAndPreservesExplicitReadAndClockRevalidation() async {
         let controlled = ControlledLocalReads()
         let queue = ClaudeLocalReadQueue(scheduler: controlled.scheduler)

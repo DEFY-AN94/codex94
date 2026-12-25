@@ -88,6 +88,26 @@ final class QuotaPaceTests: XCTestCase {
         XCTAssertEqual(try observe(5_400, 12)?.samples.count, 1)
     }
 
+    func testClaudeTracksOnlySharedWindowsAndCodexBoundsIndependentBuckets() throws {
+        let reset = base.addingTimeInterval(20_000)
+        let buckets = (0...32).map { index in
+            QuotaBucketSnapshot(limitID: "id-\(index)", limitName: nil, planType: nil, windows: [
+                QuotaWindowSnapshot(kind: .weekly, usedPercent: index, windowMinutes: 10_080, resetsAt: reset)
+            ])
+        }
+        func snapshot(_ provider: QuotaProviderID) -> QuotaSnapshot {
+            .init(buckets: buckets, defaultLimitID: "id-0", fetchedAt: base,
+                  account: nil, codex: nil, provider: provider)
+        }
+        history.observe(snapshot(.codex))
+        XCTAssertEqual(history.trends(for: buckets[0])[.weekly]?.samples.last?.remaining, 100)
+        XCTAssertEqual(history.trends(for: buckets[31])[.weekly]?.samples.last?.remaining, 69)
+        XCTAssertTrue(history.trends(for: buckets[32]).isEmpty)
+        history.observe(snapshot(.claude))
+        XCTAssertEqual(history.trends(for: buckets[0])[.weekly]?.samples.count, 1)
+        XCTAssertTrue(history.trends(for: buckets[1]).isEmpty)
+    }
+
     func testInvalidCodexNumbersDoNotProduceAClampedTrend() {
         for percent in [Int.min, -1, 101, Int.max] {
             let window = QuotaWindowSnapshot(kind: .weekly, usedPercent: percent, windowMinutes: 10_080,
