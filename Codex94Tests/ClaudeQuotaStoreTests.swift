@@ -6,6 +6,64 @@ import XCTest
 
 @MainActor
 final class ClaudeQuotaStoreTests: XCTestCase {
+    func testBackgroundReadOfLargeSyntheticFilePrecedesAutomaticCLIAdmission() async throws {
+        let f = try fixture(localReadScheduler: .background)
+        let date = f.clock.read()
+        try writeLocalCache(f, fiveHourUsed: 42.5, fetchedAt: date, resetAt: date.addingTimeInterval(1_800))
+        var data = try Data(contentsOf: f.localCacheURL)
+        data.append(Data(repeating: 0x20, count: 2 * 1_048_576))
+        try data.write(to: f.localCacheURL, options: .atomic)
+        f.store.start()
+        XCTAssertNil(f.store.snapshot, "The caller must return before delivering cache contents")
+        try await wait { f.store.source == .localCache }
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.fiveHour)?.preciseRemainingPercent, 57.5)
+        XCTAssertEqual(f.store.reportedAt, date)
+        XCTAssertEqual(f.factoryCalls.read(), 0, "The fresh file must be considered before launching a CLI")
+        XCTAssertEqual(try Data(contentsOf: f.localCacheURL), data)
+    }
+
+    func testDelayedReadAndQueuedOneShotCannotCrossMonitoringRestart() throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        try writeLocalCache(f, fiveHourUsed: 99, fetchedAt: date, resetAt: date.addingTimeInterval(1_800))
+        f.store.start()
+        f.store.readOnceWithCLI()
+        f.store.readOnceWithCLI()
+        XCTAssertFalse(f.store.canReadOnceWithCLI)
+        XCTAssertEqual(reads.count, 1)
+        f.store.stop()
+        try writeLocalCache(f, fiveHourUsed: 12, fetchedAt: date, resetAt: date.addingTimeInterval(1_800),
+                            account: "00000000-0000-4000-8000-000000000002")
+        f.store.start()
+        reads.finish()
+        XCTAssertNil(f.store.snapshot)
+        reads.finish()
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.fiveHour)?.remainingPercent, 88)
+        XCTAssertTrue(f.store.canReadOnceWithCLI)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
+    func testDelayedLocalReadHonorsOneExplicitClickWithoutRepeats() async throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        f.store.start()
+        f.store.readOnceWithCLI()
+        f.store.rereadPassiveSources()
+        f.store.readOnceWithCLI()
+        reads.finish()
+        XCTAssertFalse(f.store.canReadOnceWithCLI)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+        reads.finish()
+        try await wait { await f.fetcher.count() == 1 }
+        await f.fetcher.complete(.failure(.timedOut))
+        try await wait { f.store.canReadOnceWithCLI }
+        XCTAssertEqual(f.factoryCalls.read(), 1)
+        XCTAssertEqual(reads.count, 0)
+        XCTAssertFalse(f.preferences.claudeCLIUsageEnabled)
+        XCTAssertNil(f.store.nextAutomaticRefreshAt)
+    }
+
     func testCLIUsageOffNeverCreatesOrCallsFetcherAndKeepsPassiveCacheReadable() async throws {
         let fixture = try fixture(cliEnabled: false)
         let payload = Data(#"{"session_id":"00000000-0000-0000-0000-000000000001","rate_limits":{"five_hour":{"used_percentage":31.5,"resets_at":2000001000}}}"#.utf8)
@@ -760,6 +818,7 @@ final class ClaudeQuotaStoreTests: XCTestCase {
                 supportDirectory: fixture.directory.appendingPathComponent("support"), environment: [:],
                 homeDirectory: fixture.directory, stableInstall: true),
             localCache: ClaudeLocalUsageCacheReader(fileURL: fixture.localCacheURL),
+            localReadScheduler: .immediate,
             fetcherFactory: { counter.increment(); return fetcher },
             notificationController: NotificationController(service: ClaudeStoreTestNotifications()),
             now: { clock.read() }, monotonicNow: { clock.elapsed() }, sleep: { _ in try await Task.sleep(for: .seconds(3_600)) }
@@ -2359,6 +2418,7 @@ final class ClaudeQuotaStoreTests: XCTestCase {
 
     private func fixture(cliEnabled: Bool = true, legacyInstallation: Bool = true,
                          customConfiguration: Bool = false,
+                         localReadScheduler: ClaudeLocalReadScheduler = .immediate,
                          fetcherFactory: (@Sendable (URL) -> any ClaudeQuotaFetching)? = nil) throws -> Fixture {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ClaudeStoreTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -2386,6 +2446,7 @@ final class ClaudeQuotaStoreTests: XCTestCase {
         let localCacheURL = ClaudeLocalUsageCacheReader.defaultFileURL(environment: environment, homeDirectory: root)
         let store = ClaudeQuotaStore(preferences: preferences, cache: cache, installer: installer,
             localCache: ClaudeLocalUsageCacheReader(fileURL: localCacheURL),
+            localReadScheduler: localReadScheduler,
             fetcherFactory: factory, notificationController: NotificationController(service: notifications),
             now: { clock.read() }, monotonicNow: { clock.elapsed() }, sleep: { try await sleeper.sleep($0) })
         addTeardownBlock { [store] in

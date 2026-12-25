@@ -1655,6 +1655,7 @@ final class ProviderViewTests: XCTestCase {
                                                  supportDirectory: directory.appendingPathComponent("bridge"),
                                                  stableInstall: stableInstall),
             localCache: ClaudeLocalUsageCacheReader(fileURL: directory.appendingPathComponent("claude-state/.claude.json")),
+            localReadScheduler: .immediate,
             fetcherFactory: { claudeFetcher },
             notificationController: NotificationController(service: notifications),
             now: { report.reportedAt.addingTimeInterval(claudeReportAge) },

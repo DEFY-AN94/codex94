@@ -104,6 +104,7 @@
 		C1A4E0004100000000000002 /* ClaudeLocalUsageCacheReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A4E0004100000000000001 /* ClaudeLocalUsageCacheReader.swift */; };
 		C1A4E0004180000000000002 /* ClaudeConfigurationDirectories.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A4E0004180000000000001 /* ClaudeConfigurationDirectories.swift */; };
 		D235FCF3568BCFCB61D7B09F /* ClaudeQuotaStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD144790F7B6FC86204B8A5E /* ClaudeQuotaStore.swift */; };
+		97E92DC7D895275B3621F8B0 /* ClaudeLocalReadQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FAC717ACE20413CC25C997 /* ClaudeLocalReadQueue.swift */; };
 		09FF9C8AC03AC1E7EC956DA8 /* MenuBarQuotaPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEA697FC494B6505D504F5A /* MenuBarQuotaPicker.swift */; };
 		8548DAB994CC28ECF41B5DAB /* QuotaPopoverLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92D7F23CE0A2393CBFFAFEB4 /* QuotaPopoverLayout.swift */; };
 		1033C3B63592822A3A82096C /* ClaudeResetSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BA4974578793BB8B7EA32B /* ClaudeResetSchedule.swift */; };
@@ -123,6 +124,7 @@
 		C1A4E0004100000000000008 /* ClaudeQuotaFreshnessPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A4E0004100000000000007 /* ClaudeQuotaFreshnessPolicyTests.swift */; };
 		C1A4E0004100000000000006 /* ClaudeLocalUsageCacheReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1A4E0004100000000000005 /* ClaudeLocalUsageCacheReaderTests.swift */; };
 		382195296A06DB352844BE2A /* ClaudeQuotaStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00E5CFD7F3F0AE7D20BC18 /* ClaudeQuotaStoreTests.swift */; };
+		BC3856987F68542CF39DD3C2 /* ClaudeLocalReadQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8788D636E86D8C48F2090C7 /* ClaudeLocalReadQueueTests.swift */; };
 		02FA5A7157C4AA784BF79AFC /* ClaudeResetScheduleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72AEC0A3CD0BD7D50E4AF4B0 /* ClaudeResetScheduleTests.swift */; };
 		AD4234ABF933A2928B8B28C5 /* ClaudeStatuslineInstallerRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51C8F75CAFD8BA789D71BCFF /* ClaudeStatuslineInstallerRecoveryTests.swift */; };
 		69A26A1070C61480A90D6BDF /* ClaudeExecutableLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20E31B7F51F0B0DD3AD7EC0 /* ClaudeExecutableLocator.swift */; };
@@ -265,6 +267,7 @@
 		C1A4E0004100000000000001 /* ClaudeLocalUsageCacheReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/ClaudeLocalUsageCacheReader.swift"; sourceTree = "<group>"; };
 		C1A4E0004180000000000001 /* ClaudeConfigurationDirectories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/ClaudeConfigurationDirectories.swift"; sourceTree = "<group>"; };
 		FD144790F7B6FC86204B8A5E /* ClaudeQuotaStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stores/ClaudeQuotaStore.swift"; sourceTree = "<group>"; };
+		07FAC717ACE20413CC25C997 /* ClaudeLocalReadQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/ClaudeLocalReadQueue.swift"; sourceTree = "<group>"; };
 		2CEA697FC494B6505D504F5A /* MenuBarQuotaPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/MenuBar/MenuBarQuotaPicker.swift"; sourceTree = "<group>"; };
 		92D7F23CE0A2393CBFFAFEB4 /* QuotaPopoverLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/MenuBar/QuotaPopoverLayout.swift"; sourceTree = "<group>"; };
 		67BA4974578793BB8B7EA32B /* ClaudeResetSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Support/ClaudeResetSchedule.swift"; sourceTree = "<group>"; };
@@ -284,6 +287,7 @@
 		C1A4E0004100000000000007 /* ClaudeQuotaFreshnessPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClaudeQuotaFreshnessPolicyTests.swift"; sourceTree = "<group>"; };
 		C1A4E0004100000000000005 /* ClaudeLocalUsageCacheReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClaudeLocalUsageCacheReaderTests.swift"; sourceTree = "<group>"; };
 		BC00E5CFD7F3F0AE7D20BC18 /* ClaudeQuotaStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClaudeQuotaStoreTests.swift"; sourceTree = "<group>"; };
+		B8788D636E86D8C48F2090C7 /* ClaudeLocalReadQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClaudeLocalReadQueueTests.swift"; sourceTree = "<group>"; };
 		72AEC0A3CD0BD7D50E4AF4B0 /* ClaudeResetScheduleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClaudeResetScheduleTests.swift"; sourceTree = "<group>"; };
 		51C8F75CAFD8BA789D71BCFF /* ClaudeStatuslineInstallerRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ClaudeStatuslineInstallerRecoveryTests.swift"; sourceTree = "<group>"; };
 		C20E31B7F51F0B0DD3AD7EC0 /* ClaudeExecutableLocator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/ClaudeExecutableLocator.swift"; sourceTree = "<group>"; };
@@ -354,6 +358,7 @@
 				C1A4E0004140000000000003 /* ClaudeReadOnceActionView.swift */,
 				D9D0164D46559815CCD8226B /* ProviderPresentation.swift */,
 				FD144790F7B6FC86204B8A5E /* ClaudeQuotaStore.swift */,
+				07FAC717ACE20413CC25C997 /* ClaudeLocalReadQueue.swift */,
 				2CEA697FC494B6505D504F5A /* MenuBarQuotaPicker.swift */,
 				92D7F23CE0A2393CBFFAFEB4 /* QuotaPopoverLayout.swift */,
 				67BA4974578793BB8B7EA32B /* ClaudeResetSchedule.swift */,
@@ -449,6 +454,7 @@
 				E526F049EEAE54AF9C8EAC15 /* ClaudeExecutableLocatorTests.swift */,
 				51C8F75CAFD8BA789D71BCFF /* ClaudeStatuslineInstallerRecoveryTests.swift */,
 				BC00E5CFD7F3F0AE7D20BC18 /* ClaudeQuotaStoreTests.swift */,
+				B8788D636E86D8C48F2090C7 /* ClaudeLocalReadQueueTests.swift */,
 				72AEC0A3CD0BD7D50E4AF4B0 /* ClaudeResetScheduleTests.swift */,
 				89AAC667ACCD0B21B695FD2D /* ClaudeResetTextParserTests.swift */,
 				C1A4E0004100000000000007 /* ClaudeQuotaFreshnessPolicyTests.swift */,
@@ -601,6 +607,7 @@
 				C1A4E0004120000000000004 /* ClaudeQuotaHistoryView.swift in Sources */,
 				BFF5464E4777184D250463FD /* ProviderPresentation.swift in Sources */,
 				D235FCF3568BCFCB61D7B09F /* ClaudeQuotaStore.swift in Sources */,
+				97E92DC7D895275B3621F8B0 /* ClaudeLocalReadQueue.swift in Sources */,
 				09FF9C8AC03AC1E7EC956DA8 /* MenuBarQuotaPicker.swift in Sources */,
 				8548DAB994CC28ECF41B5DAB /* QuotaPopoverLayout.swift in Sources */,
 				1033C3B63592822A3A82096C /* ClaudeResetSchedule.swift in Sources */,
@@ -693,6 +700,7 @@
 				C06A4E53459CE294CE5D1E8F /* ClaudeExecutableLocatorTests.swift in Sources */,
 				AD4234ABF933A2928B8B28C5 /* ClaudeStatuslineInstallerRecoveryTests.swift in Sources */,
 				382195296A06DB352844BE2A /* ClaudeQuotaStoreTests.swift in Sources */,
+				BC3856987F68542CF39DD3C2 /* ClaudeLocalReadQueueTests.swift in Sources */,
 				02FA5A7157C4AA784BF79AFC /* ClaudeResetScheduleTests.swift in Sources */,
 				346D18B2F8C696E7B0450EFD /* ClaudeResetTextParserTests.swift in Sources */,
 				C1A4E0004100000000000008 /* ClaudeQuotaFreshnessPolicyTests.swift in Sources */,
