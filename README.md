@@ -18,8 +18,8 @@ Click for report age, or open the Dashboard to compare quota windows and Codex T
 
 ## Getting started
 
-1. [Verify and install](#installation) Codex94 and sign in with the official Codex client. On first launch, choose **Quota only** or **Quota + account**.
-2. For Claude, turn on monitoring in **Dashboard → Services**. It reads existing Claude Code reports locally. Automatic CLI reads are off by default. The statusline connection is optional.
+1. [Verify and install](#installation) Codex94. To monitor Codex, sign in with the official client. On first launch, choose **Quota only** or **Quota + account**.
+2. For Claude, turn on monitoring in **Dashboard → Services**. You can turn off Codex there. Codex94 reads existing Claude Code reports locally. Automatic CLI reads are off by default. The statusline connection is optional.
 3. Choose quota windows, layout and colors in **Display**. Keep a service visible in the floating strip or open **Token usage** for Codex charts and exports.
 
 | What you want to know | Where to look |
@@ -29,13 +29,38 @@ Click for report age, or open the Dashboard to compare quota windows and Codex T
 | Which days used the most tokens? | Codex bar and line charts, custom ranges and CSV / PNG exports |
 
 **In development · 4.3.2 (36)** addresses [the preview language issue #79](https://github.com/DEFY-AN94/codex94/issues/79),
-moves Claude local reads off the main actor and adds in-session quota trends and a reset outlook to Overview and the popover.
-Forecasts depend on recent changes and disappear when evidence is stale or insufficient. These changes are unreleased.
+moves Claude local reads off the main thread and adds a Claude setup link on first launch.
+Overview charts recent quota readings. Both Overview and the popover can estimate whether quota will last until reset.
+The estimate needs at least three readings spanning ten minutes and two decreases totaling at least one percentage point.
+It disappears when the latest report is ten minutes old. These changes are unreleased.
 [Candidate acceptance checklist (Chinese)](docs/4.3.2-ACCEPTANCE.md)
 
 ## Screenshots
 
-[Historical screenshots and synthetic data provenance](docs/images/readme/PROVENANCE.md) preserve the original capture records.
+**Codex alone** and **Codex with Claude Code** in the 4.3.2 (36) candidate.
+These examples use synthetic quotas, reset dates and Token counts.
+[Capture details and previous versions](docs/images/readme/PROVENANCE.md)
+
+<p align="center">
+  <a href="docs/images/readme/popover-4.3.2-en.png"><img src="docs/images/readme/popover-4.3.2-en.png" width="56%" alt="Codex popover with a quota model selector, five-hour and weekly windows, and available manual resets"></a>
+  <a href="docs/images/readme/providers-both-4.3.2-en.png"><img src="docs/images/readme/providers-both-4.3.2-en.png" width="38%" alt="Codex and Claude Code in one popover, each with its own quota and reset times"></a>
+</p>
+
+<details>
+<summary>Explore Overview, Token usage and chart styles</summary>
+
+![Overview with the available reset count and weekly Codex quota](docs/images/readme/dashboard-4.3.2-en.png)
+
+![Codex Token usage with lifetime total, peak, streaks and longest turn](docs/images/readme/token-usage-overview-4.3.2-en.png)
+
+The same seven days in both chart styles. May 15 has a reported zero.
+
+<p align="center">
+  <a href="docs/images/readme/token-usage-bar-4.3.2-en.png"><img src="docs/images/readme/token-usage-bar-4.3.2-en.png" width="48%" alt="Daily tokens over seven days as bars, totaling 192,000"></a>
+  <a href="docs/images/readme/token-usage-line-4.3.2-en.png"><img src="docs/images/readme/token-usage-line-4.3.2-en.png" width="48%" alt="Daily tokens as a line reaching zero on May 15"></a>
+</p>
+
+</details>
 
 ## FAQ
 

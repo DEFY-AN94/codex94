@@ -383,15 +383,15 @@ Report source/static checks, compiled tests, GUI smoke, screenshots, and release
 status separately, tied to the actual candidate tree and artifacts. For pull
 requests, record the PR head SHA and the exact tested merge SHA/tree separately;
 the default merge-ref artifact identifies the tested merge SHA, not the head.
-The README
-popover images are reviewed synthetic `0.1.8` captures; the Dashboard images
-are reviewed synthetic `0.1.9` Overview captures from GitHub-hosted CI, and the
-unchanged default menu-bar example remains from `v0.1.7`.
+The READMEs use reviewed synthetic captures from the `4.3.2 (36)` candidate.
+Keep the [screenshot record](docs/images/readme/PROVENANCE.md) with the
+source revision, CI run, App and image hashes. It also identifies the
+archived menu-bar, popover, Dashboard and Token statistics examples.
 Version 0.1.8 passed the full test/release job, synthetic Display and
 click-functional Recovery UI jobs, CodeQL, and separate synthetic A/B GUI
 smokes. For `0.1.9 (10)`, PR #11 remains the historical exact-head test,
 Display/Recovery UI, Actions/Python/Swift CodeQL, and final App acceptance
-record; the README images establish only the reviewed captures they display.
+record. Each screenshot documents only the view and build it shows.
 Keyboard activation, AXPress, and hosted tooltip exposure are not claimed as
 passed. Keep release-candidate notes under Unreleased without a guessed date.
 Before tagging, the maintainer confirms the release date and a reviewed docs

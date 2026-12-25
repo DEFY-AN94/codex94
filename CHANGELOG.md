@@ -17,6 +17,11 @@ Candidate `4.3.2 (36)`. The published download remains 4.3.1 (35).
   macOS uses another language ([#79](https://github.com/DEFY-AN94/codex94/issues/79)).
   Commands and paths are still shown verbatim. Previewing and cancelling
   leave Claude settings untouched.
+- Services no longer warns that connection diagnostics are unavailable
+  when the optional Claude statusline connection is not installed.
+  An installed connection without activity diagnostics still says so.
+- Fit all segments of the empty popover meter when quota is unavailable.
+  Missing values still display dashes.
 - Read and decode Claude Code's local usage file off the main actor. A burst
   of requests shares one pending reread. Results from a stopped service are
   discarded, and the store reconciles local account changes before accepting
@@ -38,7 +43,8 @@ Candidate `4.3.2 (36)`. The published download remains 4.3.1 (35).
 - Separate reset scheduling, quota selection and popover sizing from the
   store and main view. Keep the CLI defaults and existing trust boundaries.
 - Pin artifact upload 7.0.2 and download 8.0.2 to reviewed commits. Put
-  stable downloads and setup ahead of reference material in both READMEs.
+  stable downloads, setup, [new synthetic screenshots](docs/images/readme/PROVENANCE.md)
+  and troubleshooting ahead of reference material in both READMEs.
 
 ## 4.3.1 - 2026-11-18
 
