@@ -96,7 +96,7 @@ struct ClaudeSourceHealthView: View {
 
             if presentation.dataState != .disabled {
                 sourceChecks
-                bridgeActivity
+                if let key = bridgeActivityKey { bridgeActivity(key) }
                 automaticReading
                 if let operationKey {
                     HStack(spacing: 8) {
@@ -138,8 +138,11 @@ struct ClaudeSourceHealthView: View {
         .accessibilityIdentifier("claude-source-health")
     }
 
-    var bridgeActivityKey: String {
+    var bridgeActivityKey: String? {
         switch presentation.bridgeHealth {
+        // The setup row already explains an absent optional connection.
+        // An older installed connection may genuinely lack diagnostics.
+        case .unavailable where presentation.statuslineSetupState == .notInstalled: nil
         case .unavailable: "claude.health.bridge.unavailable"
         case .waiting: "claude.health.bridge.waiting"
         case .unreadable: "claude.health.bridge.unreadable"
@@ -147,9 +150,9 @@ struct ClaudeSourceHealthView: View {
         }
     }
 
-    private var bridgeActivity: some View {
+    private func bridgeActivity(_ key: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: localized(bridgeActivityKey))
+            Text(verbatim: localized(key))
                 .accessibilityIdentifier("claude-health-bridge-state")
             if case .observed(let observation) = presentation.bridgeHealth,
                let time = QuotaFormatting.absoluteReset(
