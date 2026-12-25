@@ -6,6 +6,37 @@ import XCTest
 
 @MainActor
 final class ClaudeQuotaStoreTests: XCTestCase {
+    func testPaceUsesReportTimeAndResetsOnAccountAndSourceChanges() throws {
+        let f = try fixture(cliEnabled: false)
+        let reset = f.clock.read().addingTimeInterval(8_000)
+        for index in 0..<3 {
+            if index > 0 { f.clock.advance(300) }
+            try writeLocalCache(f, fiveHourUsed: 10 + Double(index), fetchedAt: f.clock.read(), resetAt: reset)
+            if index == 0 { f.store.start() } else { f.store.rereadPassiveSources() }
+            f.store.rereadPassiveSources()
+            XCTAssertEqual(f.store.quotaTrends[.fiveHour]?.samples.count, index + 1)
+        }
+        XCTAssertNotNil(f.store.quotaTrends[.fiveHour]?.estimate(at: f.clock.read()))
+        f.clock.advance(300)
+        try f.cache.capture(passivePayload(session: 1, used: 13, reset: Int(reset.timeIntervalSince1970)), at: f.clock.read())
+        f.store.rereadPassiveSources()
+        XCTAssertEqual(f.store.source, .statusline)
+        XCTAssertEqual(f.store.quotaTrends[.fiveHour]?.samples.count, 1)
+        f.clock.advance(300)
+        try writeLocalCache(f, fiveHourUsed: 14, fetchedAt: f.clock.read(), resetAt: reset)
+        f.store.rereadPassiveSources()
+        XCTAssertEqual(f.store.source, .localCache)
+        XCTAssertEqual(f.store.quotaTrends[.fiveHour]?.samples.count, 1)
+        f.clock.advance(300)
+        try writeLocalCache(f, fiveHourUsed: 15, fetchedAt: f.clock.read(), resetAt: reset,
+                            account: "00000000-0000-4000-8000-000000000002")
+        f.store.rereadPassiveSources()
+        XCTAssertEqual(f.store.quotaTrends[.fiveHour]?.samples.count, 1)
+        f.store.stop()
+        XCTAssertTrue(f.store.quotaTrends.isEmpty)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
     func testBackgroundReadOfLargeSyntheticFilePrecedesAutomaticCLIAdmission() async throws {
         let f = try fixture(localReadScheduler: .background)
         let date = f.clock.read()

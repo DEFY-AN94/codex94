@@ -7,6 +7,42 @@ import XCTest
 final class ProviderViewTests: XCTestCase {
     private let reportedAt = Date(timeIntervalSince1970: 1_900_000_000)
 
+    func testPaceAndCompatibilityGuidanceAreLocalizedAndFitBothSurfaces() throws {
+        let directory = try temporaryDirectory()
+        var history = QuotaPaceHistory()
+        var trend: QuotaTrend?
+        for index in 0...2 {
+            let window = QuotaWindowSnapshot(kind: .weekly, usedPercent: 70 + 10 * index, windowMinutes: 10_080,
+                                             resetsAt: reportedAt.addingTimeInterval(5_000))
+            let bucket = QuotaBucketSnapshot(limitID: "main", limitName: nil, planType: nil, windows: [window])
+            history.observe(.init(buckets: [bucket], defaultLimitID: bucket.limitID,
+                                  fetchedAt: reportedAt.addingTimeInterval(300 * Double(index)),
+                                  account: nil, codex: nil))
+            trend = history.trends(for: bucket)[.weekly]
+        }
+        let series = try XCTUnwrap(trend)
+        let now = reportedAt.addingTimeInterval(600)
+        let estimate = try XCTUnwrap(series.estimate(at: now))
+        for language in [LanguagePreference.english, .simplifiedChinese] {
+            let chinese = language == .simplifiedChinese
+            for key in ["identity.getStarted", "identity.openServices", "claude.health.formatHelp",
+                        ConnectionIssue.malformedResponse.localizationKey, "pace.help", "pace.collecting"] {
+                XCTAssertNotEqual(StatusAccessibilityString.localized(key, language: language, bundle: .main), key)
+            }
+            for compact in [false, true] {
+                let view = QuotaPaceView(trend: series, kind: .weekly, now: now, language: language,
+                                         palette: .resolve(.system, scheme: .light), compact: compact)
+                XCTAssertEqual(view.outlook(estimate), chinese ? "预计约 5 分钟后用尽" : "May run out in about 5 minutes")
+                XCTAssertTrue(view.rateText(estimate).contains("120"))
+                let width: CGFloat = compact ? 400 : 190
+                let size = try render(view, width: width, dark: false, language: language,
+                                      name: "pace-\(compact)-\(language.rawValue)", output: directory)
+                XCTAssertLessThanOrEqual(size.width, width + 1)
+                XCTAssertLessThan(size.height, compact ? 55 : 170)
+            }
+        }
+    }
+
     func testClaudeCardKeepsSourceReportTimeWhenTheViewRendersLater() throws {
         let snapshot = try claudeSnapshot()
         let first = card(snapshot: snapshot, source: .statusline, now: reportedAt.addingTimeInterval(10))

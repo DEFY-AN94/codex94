@@ -17,7 +17,7 @@ struct QuotaPopoverView: View {
                 if store.preferences.hasChosenIdentityMode {
                     quotaContent
                 } else {
-                    IdentityChoiceView(store: store)
+                    IdentityChoiceView(store: store) { openDashboard(.providers) }
                 }
             } else {
                 providerContent
@@ -103,7 +103,7 @@ struct QuotaPopoverView: View {
                 stateBanner
                 ResetCreditsView(store: store, compact: true).padding(.vertical, 4)
             } else {
-                IdentityChoiceView(store: store)
+                IdentityChoiceView(store: store) { openDashboard(.providers) }
             }
         }
         .accessibilityElement(children: .contain)
@@ -218,14 +218,15 @@ struct QuotaPopoverView: View {
     }
 
     private var quotaRows: some View {
-        VStack(spacing: 14) {
+        let trends = store.quotaTrends(for: store.viewedBucket)
+        return VStack(spacing: 14) {
             if let fiveHour = store.viewedBucket?.window(.fiveHour) {
                 QuotaWindowRow(
                     window: fiveHour,
                     palette: palette,
                     language: store.preferences.language,
                     referenceDate: referenceDate,
-                    timeZone: resetTimeZone
+                    timeZone: resetTimeZone, trend: trends[.fiveHour]
                 )
             }
             if let weekly = store.viewedBucket?.window(.weekly) {
@@ -234,7 +235,7 @@ struct QuotaPopoverView: View {
                     palette: palette,
                     language: store.preferences.language,
                     referenceDate: referenceDate,
-                    timeZone: resetTimeZone
+                    timeZone: resetTimeZone, trend: trends[.weekly]
                 )
             }
             if store.viewedBucket?.windows.isEmpty != false {
@@ -435,7 +436,8 @@ struct ProviderQuotaSummaries: View {
                 canRefresh: store.preferences.hasChosenIdentityMode && !store.isRefreshing, showsDetails: true,
                 language: store.preferences.language, now: now, palette: palette,
                 refresh: { store.refresh(trigger: .manual) }, openDetails: { openDashboard(.connection) },
-                timeZone: resetTimeZone, compact: true, style: .terminal
+                timeZone: resetTimeZone, compact: true, style: .terminal,
+                trends: store.quotaTrends(for: store.viewedBucket)
             )
         }
     }
@@ -451,6 +453,7 @@ struct QuotaWindowRow: View {
     var calendar = Calendar(identifier: .gregorian)
     var timeZone: TimeZone = .autoupdatingCurrent
     var accessibilityIdentifier: String? = nil
+    var trend: QuotaTrend? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -462,13 +465,19 @@ struct QuotaWindowRow: View {
                 calendar: calendar,
                 timeZone: timeZone
             )
-            QuotaWindowRowContent(
-                window: window,
-                palette: palette,
-                reset: reset,
-                accessibilityIdentifier: accessibilityIdentifier,
-                language: language
-            )
+            VStack(alignment: .leading, spacing: 4) {
+                QuotaWindowRowContent(
+                    window: window,
+                    palette: palette,
+                    reset: reset,
+                    accessibilityIdentifier: accessibilityIdentifier,
+                    language: language
+                )
+                if let trend {
+                    QuotaPaceView(trend: trend, kind: window.kind, now: referenceDate ?? context.date,
+                                  language: language, palette: palette, compact: true)
+                }
+            }
         }
     }
 }
@@ -630,6 +639,7 @@ private struct CommandRow: View {
 
 private struct IdentityChoiceView: View {
     @ObservedObject var store: AppStore
+    let openServices: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -663,6 +673,18 @@ private struct IdentityChoiceView: View {
                 highlighted: false,
                 action: { store.chooseIdentityMode(.quotaOnly) }
             )
+
+            VStack(alignment: .leading, spacing: 6) {
+                Label("identity.getStarted", systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("identity.openServices", action: openServices)
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .accessibilityIdentifier("onboarding-open-services")
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
         }
         .padding(.bottom, 10)
     }

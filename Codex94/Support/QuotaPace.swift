@@ -1,0 +1,107 @@
+import Foundation
+
+/// A bounded, run-local series of observations for a single quota cycle.
+/// No account, credentials, raw reports or model names are copied into the samples.
+struct QuotaTrend: Equatable, Sendable {
+    struct Sample: Equatable, Sendable, Identifiable {
+        let date: Date
+        let remaining: Double
+        var id: Date { date }
+    }
+
+    struct Estimate: Equatable, Sendable {
+        let pointsPerHour: Double
+        /// Nil when the current pace would reach the reset with quota left.
+        let exhaustion: Date?
+    }
+
+    let reset: Date
+    let windowMinutes: Int?
+    private(set) var samples: [Sample] = []
+
+    var span: TimeInterval {
+        guard let first = samples.first, let last = samples.last else { return 0 }
+        return last.date.timeIntervalSince(first.date)
+    }
+
+    fileprivate mutating func append(_ sample: Sample) {
+        if let previous = samples.last {
+            if previous == sample { return }
+            // A correction, refill, clock rollback or long gap starts a new baseline.
+            let gap = sample.date.timeIntervalSince(previous.date)
+            if gap <= 0 || gap > 35 * 60 || sample.remaining > previous.remaining {
+                samples.removeAll()
+            } else if floor(sample.date.timeIntervalSince1970 / 60) == floor(previous.date.timeIntervalSince1970 / 60) {
+                // Repeated manual refreshes cannot overweight a busy minute.
+                samples.removeLast()
+            }
+        }
+        samples.removeAll { sample.date.timeIntervalSince($0.date) > 3_600 }
+        samples.append(sample)
+    }
+
+    func isVisible(at now: Date) -> Bool {
+        guard let last = samples.last, span >= 60, now < reset else { return false }
+        let age = now.timeIntervalSince(last.date)
+        return age >= 0 && age < ClaudeQuotaFreshnessPolicy.recentReportMaximumAge
+    }
+
+    /// Project from the report's timestamp, never from the time the UI was opened.
+    /// One burst, fractional rounding noise or flat data cannot establish a pace.
+    func estimate(at now: Date) -> Estimate? {
+        guard isVisible(at: now), samples.count >= 3, span >= 600,
+              let first = samples.first, let last = samples.last, last.remaining > 0 else { return nil }
+        let consumed = first.remaining - last.remaining
+        guard consumed >= 1 else { return nil }
+        let drops = zip(samples, samples.dropFirst()).count { $0.remaining > $1.remaining }
+        guard drops >= 2 else { return nil }
+        let exhaustion = last.date.addingTimeInterval(last.remaining * span / consumed)
+        guard exhaustion > now else { return nil }
+        return Estimate(pointsPerHour: consumed * 3_600 / span, exhaustion: exhaustion < reset ? exhaustion : nil)
+    }
+}
+
+struct QuotaPaceHistory: Sendable {
+    private var provider: QuotaProviderID?
+    private var buckets: [String: [QuotaWindowKind: QuotaTrend]] = [:]
+
+    mutating func reset() {
+        buckets.removeAll()
+        provider = nil
+    }
+
+    /// Call only for accepted live observations. Dropping a bucket or a window
+    /// also drops its history. Bound work independently of provider payload size.
+    mutating func observe(_ snapshot: QuotaSnapshot) {
+        let date = snapshot.fetchedAt
+        guard date.timeIntervalSince1970.isFinite else { reset(); return }
+        if provider != snapshot.provider { reset() }
+        provider = snapshot.provider
+        var next: [String: [QuotaWindowKind: QuotaTrend]] = [:]
+        for bucket in snapshot.buckets.prefix(32) {
+            var windows: [QuotaWindowKind: QuotaTrend] = [:]
+            for window in bucket.windows {
+                guard let reset = window.resetsAt, reset.timeIntervalSince1970.isFinite, reset > date,
+                      (0...100).contains(window.usedPercent) else { continue }
+                var trend = QuotaTrend(reset: reset, windowMinutes: window.windowMinutes)
+                if let previous = buckets[bucket.limitID]?[window.kind],
+                   previous.reset == reset, previous.windowMinutes == window.windowMinutes {
+                    trend = previous
+                }
+                trend.append(.init(date: date, remaining: window.preciseRemainingPercent))
+                windows[window.kind] = trend
+            }
+            if !windows.isEmpty { next[bucket.limitID] = windows }
+        }
+        buckets = next
+    }
+
+    func trends(for bucket: QuotaBucketSnapshot?) -> [QuotaWindowKind: QuotaTrend] {
+        guard let bucket, let trends = buckets[bucket.limitID] else { return [:] }
+        return trends.filter { kind, trend in
+            guard let window = bucket.window(kind) else { return false }
+            return window.resetsAt == trend.reset && window.windowMinutes == trend.windowMinutes
+                && trend.samples.last?.remaining == window.preciseRemainingPercent
+        }
+    }
+}

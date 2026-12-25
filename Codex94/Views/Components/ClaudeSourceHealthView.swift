@@ -111,6 +111,12 @@ struct ClaudeSourceHealthView: View {
                         .font(.caption).foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("claude-health-cli-issue")
+                    if issue == .invalidData {
+                        Text(verbatim: localized("claude.health.formatHelp"))
+                            .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("claude-health-format-help")
+                    }
                 }
                 if let record = presentation.lastDiagnostic {
                     ClaudeCLIDiagnosticSummaryView(record: record, language: language,

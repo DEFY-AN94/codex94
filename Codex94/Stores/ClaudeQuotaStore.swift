@@ -71,6 +71,12 @@ final class ClaudeQuotaStore: ObservableObject {
     private var pendingPassiveReport: ClaudeQuotaReport?
     private var pendingPassiveInstallationID: String?
     private var policy = QuotaNotificationPolicy()
+    private var paceHistory = QuotaPaceHistory()
+
+    var quotaTrends: [QuotaWindowKind: QuotaTrend] {
+        guard isEnabled, connectionState == .connected else { return [:] }
+        return paceHistory.trends(for: snapshot?.defaultBucket)
+    }
     private var requestTask: Task<Void, Never>?
     private var retirementTask: Task<Void, Never>?
     private var pendingAutomaticCLITrigger: RefreshTrigger?
@@ -142,6 +148,7 @@ final class ClaudeQuotaStore: ObservableObject {
         pollingTask?.cancel()
         pollingTask = nil
         isEnabled = false
+        paceHistory.reset()
         publishHistory(nil)
         logger.info("monitor=stopped")
         nextBackgroundRefreshAt = nil
@@ -320,6 +327,7 @@ final class ClaudeQuotaStore: ObservableObject {
                 if !oneShot { activeReadIssue = issue }
                 lastCLIReadIssue = issue
                 if issue == .loginRequired {
+                    paceHistory.reset()
                     // A rejected login invalidates the CLI's own data and schedule;
                     // passive reports keep their own, separately labelled, state.
                     cliReport = nil
@@ -366,6 +374,7 @@ final class ClaudeQuotaStore: ObservableObject {
 
     func handleSystemClockChange(now: Date = Date()) {
         guard isEnabled else { return }
+        paceHistory.reset()
         nextBackgroundRefreshAt = preferences.claudeCLIUsageEnabled
             ? now.addingTimeInterval(preferences.claudeRefreshInterval.seconds) : nil
         // A wall-clock rollback must not make an already attempted target new.
@@ -695,6 +704,7 @@ final class ClaudeQuotaStore: ObservableObject {
     }
 
     private func invalidateLocalIdentity() {
+        paceHistory.reset()
         publishHistory(nil)
         localIdentityInterrupted = true
         localAccountID = nil
@@ -806,6 +816,9 @@ final class ClaudeQuotaStore: ObservableObject {
         guard value.source == .statusline,
               value.reportedAt <= now().addingTimeInterval(5),
               value.receivedAt >= value.reportedAt else { passiveIssue = .invalidData; return }
+        if source == .statusline, passiveInstallationID != installationID || explicitlyConfirmed && passiveReport == nil {
+            paceHistory.reset()
+        }
         if let passiveReport, passiveReport.producerID != value.producerID {
             clearCLIDiagnosticContext()
             resetNotificationBaseline()
@@ -868,8 +881,15 @@ final class ClaudeQuotaStore: ObservableObject {
         // create quota from that report. Eligible old reports may be displayed
         // again, but are not new notification observations.
         let selected = usable ?? ClaudeQuotaFreshnessPolicy.select(localCache: localReport, statusline: passiveReport, cli: cliReport)
+        let changedStream = report?.source != selected?.source || report?.producerID != selected?.producerID
+        let newObservation = changedStream || report != selected
         report = selected
         let currentSnapshot = selected?.snapshot(at: date)
+        let pendingSource = selected?.source == .statusline && passiveReportNeedsConfirmation
+        if changedStream || currentSnapshot == nil || pendingSource { paceHistory.reset() }
+        if newObservation, !pendingSource, let selected, let currentSnapshot, isCurrent(selected, at: date) {
+            paceHistory.observe(currentSnapshot)
+        }
         // Publish mutually exclusive quota/history values in a safe order even
         // for synchronous observers of the individual @Published properties.
         if currentSnapshot != nil { publishHistory(nil, hasCurrentQuota: true) }
