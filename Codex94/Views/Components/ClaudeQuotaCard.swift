@@ -67,7 +67,7 @@ struct ClaudeQuotaCard: View {
                 style: style,
                 localCacheState: store.localCacheState,
                 historicalReport: store.historicalReport,
-                modelLimitVisibility: modelLimitVisibility
+                modelLimitVisibility: modelLimitVisibility, trends: store.quotaTrends
             )
         }
     }
@@ -97,6 +97,7 @@ struct ClaudeQuotaCardContent: View {
     var localCacheState: ClaudeLocalUsageCacheState = .absent
     var historicalReport: ClaudeQuotaHistoryPresentation? = nil
     var modelLimitVisibility: ClaudeModelLimitVisibility = .all
+    var trends: [QuotaWindowKind: QuotaTrend] = [:]
 
     /// History is a separate surface, never a replacement for an active window.
     var displayedHistory: ClaudeQuotaHistoryPresentation? {
@@ -214,7 +215,7 @@ struct ClaudeQuotaCardContent: View {
             sourceTimeHelp: sourceTimeHelpKey.map { LocalizedStringKey($0) },
             historicalReport: displayedHistory,
             sourceAgeText: reportAgeText,
-            modelLimitVisibility: modelLimitVisibility
+            modelLimitVisibility: modelLimitVisibility, trends: trends
         )
     }
 
@@ -276,6 +277,7 @@ struct ProviderQuotaCardContent: View {
     var historicalReport: ClaudeQuotaHistoryPresentation? = nil
     var sourceAgeText: String? = nil
     var modelLimitVisibility: ClaudeModelLimitVisibility = .all
+    var trends: [QuotaWindowKind: QuotaTrend] = [:]
 
     var displayedScopedLimits: [ProviderScopedLimit] {
         scopedLimits.filter { modelLimitVisibility.includes($0.id) }
@@ -332,17 +334,24 @@ struct ProviderQuotaCardContent: View {
             } else if isTerminal {
                 VStack(spacing: 11) {
                     ForEach(windows.sorted { $0.kind.sortOrder < $1.kind.sortOrder }) { window in
-                        QuotaWindowRowContent(
-                            window: window, palette: palette, reset: resetPresentation(window),
-                            accessibilityIdentifier: windowIdentifier(window), language: language,
-                            showsResetCountdown: !(provider == .claude && window.kind == .fiveHour)
-                        )
+                        VStack(alignment: .leading, spacing: 4) {
+                            QuotaWindowRowContent(
+                                window: window, palette: palette, reset: resetPresentation(window),
+                                accessibilityIdentifier: windowIdentifier(window), language: language,
+                                showsResetCountdown: !(provider == .claude && window.kind == .fiveHour)
+                            )
+                            pace(for: window)
+                        }
                     }
                 }
             } else {
                 HStack(alignment: .top, spacing: 18) {
                     ForEach(windows.sorted { $0.kind.sortOrder < $1.kind.sortOrder }) { window in
-                        windowContent(window)
+                        VStack(alignment: .leading, spacing: 8) {
+                            windowContent(window)
+                            pace(for: window)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -428,6 +437,14 @@ struct ProviderQuotaCardContent: View {
     private func resetPresentation(_ window: QuotaWindowSnapshot) -> QuotaResetPresentation {
         QuotaResetPresentation(resetsAt: window.resetsAt, now: now, language: language,
                                locale: resetLocale, calendar: resetCalendar, timeZone: timeZone)
+    }
+
+    @ViewBuilder
+    private func pace(for window: QuotaWindowSnapshot) -> some View {
+        if !usesCachedData, let trend = trends[window.kind] {
+            QuotaPaceView(trend: trend, kind: window.kind, now: now, language: language,
+                          palette: palette, compact: compact || isTerminal)
+        }
     }
 
     private func windowContent(_ window: QuotaWindowSnapshot) -> some View {

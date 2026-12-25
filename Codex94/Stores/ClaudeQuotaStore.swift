@@ -30,13 +30,17 @@ final class ClaudeQuotaStore: ObservableObject {
     @Published private(set) var lastCLIDiagnostic: ClaudeCLIReadDiagnosticRecord?
     var isStatuslineInstalled: Bool { statuslineSetupState == .installed }
     var isCLIUsageEnabled: Bool { preferences.claudeCLIUsageEnabled }
-    var canReadOnceWithCLI: Bool { isEnabled && !stopped && requestTask == nil && !isRetiringCLI }
+    @Published private var preparingOneShot = false
+    var canReadOnceWithCLI: Bool {
+        isEnabled && !stopped && requestTask == nil && !isRetiringCLI && !preparingOneShot
+    }
     let notificationController: NotificationController
 
     private let preferences: PreferencesStore
     private let cache: ClaudeStatuslineCache
     private let installer: ClaudeStatuslineInstaller
     private let localCacheReader: ClaudeLocalUsageCacheReader
+    private let localReads: ClaudeLocalReadQueue
     private let fetcherFactory: @Sendable () -> any ClaudeQuotaFetching
     private var fetcher: (any ClaudeQuotaFetching)?
     /// The current fetcher exists only for one explicit read and retires afterwards.
@@ -67,6 +71,12 @@ final class ClaudeQuotaStore: ObservableObject {
     private var pendingPassiveReport: ClaudeQuotaReport?
     private var pendingPassiveInstallationID: String?
     private var policy = QuotaNotificationPolicy()
+    private var paceHistory = QuotaPaceHistory()
+
+    var quotaTrends: [QuotaWindowKind: QuotaTrend] {
+        guard isEnabled, connectionState == .connected else { return [:] }
+        return paceHistory.trends(for: snapshot?.defaultBucket)
+    }
     private var requestTask: Task<Void, Never>?
     private var retirementTask: Task<Void, Never>?
     private var pendingAutomaticCLITrigger: RefreshTrigger?
@@ -78,10 +88,7 @@ final class ClaudeQuotaStore: ObservableObject {
     private var stopped = false
     private var activeReadIssue: ClaudeQuotaIssue?
     private var nextBackgroundRefreshAt: Date?
-    private var resetContext: ResetContext?
-    private var resetTargets: [ResetTarget] = []
-    private var resetAttemptedAt: Date?
-    private var resetSatisfiedThrough: [QuotaWindowKind: Date] = [:]
+    private var resetSchedule = ClaudeResetSchedule()
     private let cleanup = DispatchQueue(label: "com.defyan94.codex94.claude-cleanup", qos: .utility)
     private let logger = Logger(subsystem: "com.defyan94.codex94", category: "claude-state")
 
@@ -90,6 +97,7 @@ final class ClaudeQuotaStore: ObservableObject {
         cache: ClaudeStatuslineCache = ClaudeStatuslineCache(),
         installer: ClaudeStatuslineInstaller? = nil,
         localCache: ClaudeLocalUsageCacheReader? = nil,
+        localReadScheduler: ClaudeLocalReadScheduler = .background,
         fetcherFactory: @escaping @Sendable () -> any ClaudeQuotaFetching = { ClaudeCLIUsageClient() },
         notificationController: NotificationController = NotificationController(),
         maximumReportAge: TimeInterval = 600,
@@ -102,6 +110,7 @@ final class ClaudeQuotaStore: ObservableObject {
         self.cache = cache
         self.installer = installer ?? ClaudeStatuslineInstaller(cache: cache)
         self.localCacheReader = localCache ?? ClaudeLocalUsageCacheReader()
+        self.localReads = ClaudeLocalReadQueue(scheduler: localReadScheduler)
         self.fetcherFactory = fetcherFactory
         self.notificationController = notificationController
         self.maximumReportAge = maximumReportAge
@@ -124,11 +133,10 @@ final class ClaudeQuotaStore: ObservableObject {
         isEnabled = true
         logger.info("monitor=started")
         notificationController.configure(enabled: preferences.claudeNotifications.isEnabled)
-        refreshSetupState()
-        if let cliReport, isCLIUsageEnabled { updateResetSchedule(from: cliReport) }
-        readLocalCache()
-        loadBridgeReport()
-        projectReport(at: now())
+        // Recheck local identity before projecting any source retained across
+        // a stop/start. The asynchronous read will also refresh bridge health.
+        assign(\.statuslineSetupState, installer.setupState)
+        if let cliReport, isCLIUsageEnabled { resetSchedule.update(from: cliReport) }
         armPolling()
         refresh(trigger: .launch)
     }
@@ -136,14 +144,23 @@ final class ClaudeQuotaStore: ObservableObject {
     /// Disable is reversible. Retired clients cannot complete into the next generation.
     func stop() {
         guard !stopped else { return }
+        localReads.cancel()
+        assign(\.preparingOneShot, false)
         retireCLIRequest()
         pollingTask?.cancel()
         pollingTask = nil
         isEnabled = false
+        paceHistory.reset()
+        report = nil
+        assign(\.snapshot, nil)
+        assign(\.source, nil)
+        assign(\.reportedAt, nil)
+        assign(\.lastIssue, nil)
+        assign(\.connectionState, .idle)
         publishHistory(nil)
         logger.info("monitor=stopped")
         nextBackgroundRefreshAt = nil
-        clearResetSchedule()
+        resetSchedule = ClaudeResetSchedule()
         clearPendingPassiveReport()
         nextAutomaticRefreshAt = nil
         deferredAutomaticRefreshAt = nil
@@ -181,9 +198,10 @@ final class ClaudeQuotaStore: ObservableObject {
     /// against the accepted report and shared monotonic CLI gates.
     func refresh(trigger: RefreshTrigger = .manual) {
         guard isEnabled, !stopped else { return }
-        readLocalCache()
-        loadBridgeReport()
-        projectReport(at: now())
+        inspectLocalCache(for: .refresh(trigger))
+    }
+
+    private func considerAutomaticRead(trigger: RefreshTrigger) {
         guard preferences.claudeCLIUsageEnabled else {
             updateNextAutomaticRefresh()
             return
@@ -195,7 +213,7 @@ final class ClaudeQuotaStore: ObservableObject {
         }
         let date = now()
         if canDeferAutomaticRead(at: date) {
-            satisfyResetTargets(with: report, at: date)
+            resetSchedule.satisfy(with: report, at: date)
             deferredAutomaticRefreshAt = nil
             if nextBackgroundRefreshAt == nil || nextBackgroundRefreshAt! <= date {
                 nextBackgroundRefreshAt = date.addingTimeInterval(preferences.claudeRefreshInterval.seconds)
@@ -223,11 +241,7 @@ final class ClaudeQuotaStore: ObservableObject {
                 refreshInterval: preferences.claudeRefreshInterval.seconds,
                 localCache: localCacheMaximumAge
               ) else { return false }
-        return dueResetTargets(at: date).allSatisfy { target in
-            report.reportedAt >= target.resetAt && report.windows.contains { window in
-                window.kind == target.kind && window.resetsAt.map { $0 > target.resetAt && $0 > date } == true
-            }
-        }
+        return resetSchedule.coversDueTargets(with: report, at: date)
     }
 
     /// A user-requested local reread never starts or queues a CLI read, including
@@ -235,10 +249,7 @@ final class ClaudeQuotaStore: ObservableObject {
     /// its existing cleanup and schedule-reconciliation responsibilities.
     func rereadPassiveSources() {
         guard isEnabled, !stopped else { return }
-        readLocalCache()
-        loadBridgeReport()
-        projectReport(at: now())
-        updateNextAutomaticRefresh()
+        inspectLocalCache(for: .passive)
     }
 
     /// Reads only existing state. In particular this must not call projectReport,
@@ -263,8 +274,12 @@ final class ClaudeQuotaStore: ObservableObject {
     /// option is off, the client exists only for this read and retires afterwards.
     func readOnceWithCLI() {
         guard canReadOnceWithCLI else { return }
-        readLocalCache()
-        loadBridgeReport()
+        preparingOneShot = true
+        inspectLocalCache(for: .once)
+    }
+
+    private func startOneShotIfAvailable() {
+        preparingOneShot = false
         // Local identity inspection may have retired the previous idle client.
         guard canReadOnceWithCLI else {
             projectReport(at: now())
@@ -297,7 +312,7 @@ final class ClaudeQuotaStore: ObservableObject {
         if preferences.claudeCLIUsageEnabled {
             nextBackgroundRefreshAt = requestStartedAt.addingTimeInterval(preferences.claudeRefreshInterval.seconds)
         }
-        attemptResets(through: requestStartedAt)
+        resetSchedule.recordAttempt(through: requestStartedAt)
         projectReport(at: requestStartedAt)
         updateNextAutomaticRefresh()
         requestTask = Task { [weak self] in
@@ -308,20 +323,23 @@ final class ClaudeQuotaStore: ObservableObject {
                         self?.receiveCLIDiagnostic(diagnostic, readID: readID, expectedGeneration: expectedGeneration)
                     }
                 })
+                await self?.localReads.settle()
                 guard let self, !Task.isCancelled, generation == expectedGeneration, isEnabled, !stopped else { return }
                 acceptCLI(value, requestStartedAt: requestStartedAt, oneShot: oneShot)
                 logRefresh(trigger: trigger, startedAt: startedAt, issue: lastCLIReadIssue)
             } catch {
+                await self?.localReads.settle()
                 guard let self, !Task.isCancelled, generation == expectedGeneration, isEnabled, !stopped else { return }
                 let issue = (error as? ClaudeQuotaIssue) ?? .unavailable
                 // A one-time read reports its failure beside its button only.
                 if !oneShot { activeReadIssue = issue }
                 lastCLIReadIssue = issue
                 if issue == .loginRequired {
+                    paceHistory.reset()
                     // A rejected login invalidates the CLI's own data and schedule;
                     // passive reports keep their own, separately labelled, state.
                     cliReport = nil
-                    clearResetSchedule()
+                    resetSchedule = ClaudeResetSchedule()
                     resetNotificationBaseline()
                 }
                 projectReport(at: now())
@@ -358,20 +376,17 @@ final class ClaudeQuotaStore: ObservableObject {
 
     func handleSystemWake(now: Date = Date()) {
         guard isEnabled else { return }
-        readLocalCache(forceTimeRecheck: true)
-        projectReport(at: now)
         armPolling()
-        refresh(trigger: .systemWake)
+        inspectLocalCache(for: .refresh(.systemWake), forceTimeRecheck: true)
     }
 
     func handleSystemClockChange(now: Date = Date()) {
         guard isEnabled else { return }
-        readLocalCache(forceTimeRecheck: true)
-        projectReport(at: now)
+        paceHistory.reset()
         nextBackgroundRefreshAt = preferences.claudeCLIUsageEnabled
             ? now.addingTimeInterval(preferences.claudeRefreshInterval.seconds) : nil
         // A wall-clock rollback must not make an already attempted target new.
-        updateNextAutomaticRefresh()
+        inspectLocalCache(for: .clock, forceTimeRecheck: true)
     }
 
     func setRefreshInterval(_ interval: RefreshInterval) {
@@ -385,12 +400,15 @@ final class ClaudeQuotaStore: ObservableObject {
         guard preferences.claudeCLIUsageEnabled != enabled else { return }
         preferences.claudeCLIUsageEnabled = enabled
         guard !stopped else { return }
+        let interruptedRead = localReads.isReading
+        localReads.cancel()
+        assign(\.preparingOneShot, false)
         retireCLIRequest()
         activeReadIssue = nil
         lastCLIReadIssue = nil
         nextBackgroundRefreshAt = nil
         deferredAutomaticRefreshAt = nil
-        clearResetSchedule()
+        resetSchedule = ClaudeResetSchedule()
         cliReport = nil
         // The source option is not an account boundary. Keep the notification
         // watermark and cycle deduplication when falling back to an older report.
@@ -398,6 +416,7 @@ final class ClaudeQuotaStore: ObservableObject {
         armPolling()
         projectReport(at: now())
         if enabled { refresh(trigger: .preferenceChange) }
+        else if interruptedRead { rereadPassiveSources() }
     }
 
     private func retireCLIRequest() {
@@ -576,33 +595,52 @@ final class ClaudeQuotaStore: ObservableObject {
                 do { try await sleep(15) } catch { return }
                 guard !Task.isCancelled else { return }
                 guard self?.poll(generation: expectedGeneration) == true else { return }
+                await self?.localReads.settle()
             }
         }
     }
 
     private func poll(generation expectedGeneration: Int) -> Bool {
         guard isEnabled, !stopped, expectedGeneration == generation else { return false }
-        readLocalCache()
-        loadBridgeReport()
-        let date = now()
-        projectReport(at: date)
-        updateNextAutomaticRefresh()
-        // An identity transition rearms a new poll generation, but this turn
-        // must still publish the cleared/new data before the old poll exits.
-        guard expectedGeneration == generation else { return false }
-        if let nextAutomaticRefreshAt, nextAutomaticRefreshAt <= date {
-            let trigger: RefreshTrigger = nextResetRefreshAt == nextAutomaticRefreshAt ? .quotaReset : .background
-            refresh(trigger: trigger)
-        }
-        return true
+        inspectLocalCache(for: .poll)
+        return expectedGeneration == generation
     }
 
     // MARK: Primary source: Claude Code's local usage cache
 
-    private func readLocalCache(forceTimeRecheck: Bool = false) {
-        let date = now()
-        let recheck = forceTimeRecheck || (localTimeRecheckAt.map { date >= $0 } ?? false)
-        let reading = localCacheReader.read(now: date, unchangedSince: recheck ? nil : localStamp)
+    private func inspectLocalCache(for purpose: ClaudeLocalReadQueue.Purpose, forceTimeRecheck: Bool = false) {
+        let stamp = localStamp
+        let deadline = localTimeRecheckAt
+        localReads.request(purpose, force: forceTimeRecheck, read: { [localCacheReader, now] force in
+            let date = now()
+            let recheck = force || (deadline.map { date >= $0 } ?? false)
+            return localCacheReader.read(now: date, unchangedSince: recheck ? nil : stamp)
+        }) { [weak self] reading, purpose in
+            guard let self, isEnabled, !stopped else { return }
+            let previousGeneration = generation
+            let date = now()
+            applyLocalCache(reading, at: date)
+            if purpose != .clock { loadBridgeReport() }
+            if purpose == .once {
+                startOneShotIfAvailable()
+                return
+            }
+            projectReport(at: date)
+            switch purpose {
+            case .refresh(let trigger):
+                considerAutomaticRead(trigger: trigger)
+            case .poll:
+                updateNextAutomaticRefresh()
+                // An identity transition rearms its own poll.
+                guard previousGeneration == generation, let due = nextAutomaticRefreshAt, due <= date else { return }
+                considerAutomaticRead(trigger: resetSchedule.nextRefreshAt == due ? .quotaReset : .background)
+            case .clock, .passive, .once:
+                updateNextAutomaticRefresh()
+            }
+        }
+    }
+
+    private func applyLocalCache(_ reading: ClaudeLocalUsageCacheReading, at date: Date) {
         if reading.outcome != .unchanged { localTimeRecheckAt = nil }
         switch reading.outcome {
         case .unchanged:
@@ -674,6 +712,7 @@ final class ClaudeQuotaStore: ObservableObject {
     }
 
     private func invalidateLocalIdentity() {
+        paceHistory.reset()
         publishHistory(nil)
         localIdentityInterrupted = true
         localAccountID = nil
@@ -688,7 +727,7 @@ final class ClaudeQuotaStore: ObservableObject {
         assign(\.lastCLIReadIssue, nil)
         assign(\.lastCLIReadAt, nil)
         retireCLIRequest()
-        clearResetSchedule()
+        resetSchedule = ClaudeResetSchedule()
         resetNotificationBaseline()
         if isEnabled {
             // Retiring the CLI changes generation; the previous poll must not
@@ -785,6 +824,9 @@ final class ClaudeQuotaStore: ObservableObject {
         guard value.source == .statusline,
               value.reportedAt <= now().addingTimeInterval(5),
               value.receivedAt >= value.reportedAt else { passiveIssue = .invalidData; return }
+        if source == .statusline, passiveInstallationID != installationID || explicitlyConfirmed && passiveReport == nil {
+            paceHistory.reset()
+        }
         if let passiveReport, passiveReport.producerID != value.producerID {
             clearCLIDiagnosticContext()
             resetNotificationBaseline()
@@ -812,13 +854,13 @@ final class ClaudeQuotaStore: ObservableObject {
         guard value.snapshot(at: now()) != nil else {
             // A response begun before reset can contain only expired windows.
             // Keep its scheduling evidence without presenting expired quota.
-            updateResetSchedule(from: value, requestStartedAt: requestStartedAt)
+            resetSchedule.update(from: value, requestStartedAt: requestStartedAt)
             if !oneShot { activeReadIssue = .noData }
             lastCLIReadIssue = .noData
             projectReport(at: now())
             return
         }
-        updateResetSchedule(from: value, requestStartedAt: requestStartedAt)
+        resetSchedule.update(from: value, requestStartedAt: requestStartedAt)
         activeReadIssue = nil
         lastCLIReadIssue = nil
         if cliReport != value { logger.info("source=cliUsage result=reported") }
@@ -847,8 +889,15 @@ final class ClaudeQuotaStore: ObservableObject {
         // create quota from that report. Eligible old reports may be displayed
         // again, but are not new notification observations.
         let selected = usable ?? ClaudeQuotaFreshnessPolicy.select(localCache: localReport, statusline: passiveReport, cli: cliReport)
+        let changedStream = report?.source != selected?.source || report?.producerID != selected?.producerID
+        let newObservation = changedStream || report != selected
         report = selected
         let currentSnapshot = selected?.snapshot(at: date)
+        let pendingSource = selected?.source == .statusline && passiveReportNeedsConfirmation
+        if changedStream || currentSnapshot == nil || pendingSource { paceHistory.reset() }
+        if newObservation, !pendingSource, let selected, let currentSnapshot, isCurrent(selected, at: date) {
+            paceHistory.observe(currentSnapshot)
+        }
         // Publish mutually exclusive quota/history values in a safe order even
         // for synchronous observers of the individual @Published properties.
         if currentSnapshot != nil { publishHistory(nil, hasCurrentQuota: true) }
@@ -907,70 +956,6 @@ final class ClaudeQuotaStore: ObservableObject {
 
     // MARK: CLI reset scheduling
 
-    private struct ResetContext: Equatable {
-        let source: ClaudeQuotaSource
-        let producerID: String?
-    }
-
-    private struct ResetTarget: Equatable {
-        let kind: QuotaWindowKind
-        let resetAt: Date
-        var dueAt: Date { resetAt.addingTimeInterval(RefreshPolicy.quotaResetDelay) }
-    }
-
-    private func pendingResetTargets() -> [ResetTarget] {
-        resetTargets.filter { target in
-            (resetAttemptedAt.map { target.dueAt > $0 } ?? true)
-                && (resetSatisfiedThrough[target.kind].map { target.resetAt > $0 } ?? true)
-        }
-    }
-
-    private func dueResetTargets(at date: Date) -> [ResetTarget] {
-        pendingResetTargets().filter { $0.dueAt <= date }
-    }
-
-    private var nextResetRefreshAt: Date? { pendingResetTargets().map(\.dueAt).min() }
-
-    private func updateResetSchedule(from value: ClaudeQuotaReport, requestStartedAt: Date? = nil) {
-        let context = ResetContext(source: value.source, producerID: value.producerID)
-        if resetContext != context {
-            resetContext = context
-            resetAttemptedAt = nil
-            resetSatisfiedThrough.removeAll()
-        }
-        resetTargets = value.windows.compactMap { window in
-            guard let reset = window.resetsAt, reset.timeIntervalSince1970.isFinite,
-                  reset.addingTimeInterval(RefreshPolicy.quotaResetDelay).timeIntervalSince1970.isFinite else { return nil }
-            return ResetTarget(kind: window.kind, resetAt: reset)
-        }.sorted { $0.dueAt < $1.dueAt }
-        if let requestStartedAt { attemptResets(through: requestStartedAt) }
-        updateNextAutomaticRefresh()
-    }
-
-    private func attemptResets(through requestStartedAt: Date) {
-        guard resetContext != nil else { return }
-        // This is an attempt watermark, not proof of a new quota observation.
-        // A read begun before a target cannot consume it merely by finishing late.
-        resetAttemptedAt = max(resetAttemptedAt ?? requestStartedAt, requestStartedAt)
-    }
-
-    private func satisfyResetTargets(with value: ClaudeQuotaReport?, at date: Date) {
-        guard let value else { return }
-        for target in dueResetTargets(at: date) where value.reportedAt >= target.resetAt {
-            guard value.windows.contains(where: { window in
-                window.kind == target.kind && window.resetsAt.map { $0 > target.resetAt && $0 > date } == true
-            }) else { continue }
-            resetSatisfiedThrough[target.kind] = max(resetSatisfiedThrough[target.kind] ?? target.resetAt, target.resetAt)
-        }
-    }
-
-    private func clearResetSchedule() {
-        resetContext = nil
-        resetTargets = []
-        resetAttemptedAt = nil
-        resetSatisfiedThrough.removeAll()
-    }
-
     private func updateNextAutomaticRefresh() {
         guard isEnabled, !stopped, preferences.claudeCLIUsageEnabled else {
             assign(\.nextAutomaticRefreshAt, nil)
@@ -984,7 +969,7 @@ final class ClaudeQuotaStore: ObservableObject {
             assign(\.automaticReadState, requestTask != nil || isRefreshing || isRetiringCLI ? .reading : .suspended)
             return
         }
-        let due = [nextBackgroundRefreshAt, nextResetRefreshAt, deferredAutomaticRefreshAt].compactMap { $0 }.min()
+        let due = [nextBackgroundRefreshAt, resetSchedule.nextRefreshAt, deferredAutomaticRefreshAt].compactMap { $0 }.min()
         let delay = automaticReadPolicy.remainingDelay(at: instant)
         // Preserve an already-due timestamp once its monotonic gate opens.
         // Replacing it with a newer Date() on every poll would perpetually

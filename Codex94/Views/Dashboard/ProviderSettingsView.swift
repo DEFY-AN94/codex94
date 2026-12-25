@@ -76,7 +76,7 @@ struct ProviderSettingsView: View {
             }
             SettingsDivider()
             SettingsRow("claude.passive.title") {
-                ClaudeStatuslineSetupView(store: store.claudeStore)
+                ClaudeStatuslineSetupView(store: store.claudeStore, language: store.preferences.language)
             }
             .id("claude-statusline-settings-section")
             SettingsDivider()

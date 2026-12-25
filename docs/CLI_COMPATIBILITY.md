@@ -7,6 +7,28 @@ The initial catalog was prepared against the 4.1.8 candidate in
 CLI version range or change any production parser, request deadline, input,
 configuration, or process-cleanup rule.
 
+## Recorded client versions
+
+These are individual observations. They establish neither a minimum version
+nor a guarantee about later builds. The Codex app-server protocol is
+experimental. Claude Code can change both its local file and terminal output.
+
+| Candidate | Environment | Client | What was actually observed |
+| --- | --- | --- | --- |
+| [4.1.8 (32), unpublished](RELEASING.md#unpublished-418-32-preparation--2026-11-08) | macOS 27.2, 2026-11-07 | Claude Code 2.1.319 | One authorized post-login read succeeded in 3492 ms. |
+| [4.3.0 (34)](4.3.0-ACCEPTANCE.md) | macOS 27.2 arm64, 2026-11-14 | Claude Code 2.1.319 in session one | A later session's manual read succeeded in 3775 ms. The client version was not rechecked in that session. Automatic CLI stayed off. |
+| [4.3.0 (34)](4.3.0-ACCEPTANCE.md) | Same candidate | Codex, version unrecorded | Connected state observed. No client version inferred. |
+| [4.3.1 (35)](RELEASING.md#431-candidate-scope--unreleased) | Candidate acceptance | Claude Code | No live CLI read during acceptance. |
+| [4.3.2 (36)](4.3.2-ACCEPTANCE.md) | Pending maintainer | Codex and Claude Code | Real-client versions and results pending. CI uses synthetic data. |
+
+If Codex reports an unexpected response, check which executable was selected,
+the client version and the official client's login. If Claude output is
+invalid, check the report age and source in Services and try a local reread.
+This action does not invoke the CLI. A format error alone cannot prove an
+upstream regression. In an issue, include the App build, macOS version,
+client version if known, operation and redacted result. Omit account data,
+commands with private paths, terminal transcripts, raw JSON and settings.
+
 ## What the catalog tests
 
 The test-only catalog is

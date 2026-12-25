@@ -6,6 +6,22 @@ stable version is [`v4.3.1 (35)`](https://github.com/DEFY-AN94/codex94/releases/
 released on 2026-11-18 (Australia/Melbourne). It includes the user-triggered
 public GitHub release check described below, without automatic installation.
 
+## 4.3.2 candidate — quota trends
+
+The optional services use existing observations for an in-memory chart and
+a rough forecast. Each series holds at most 61 timestamps and remaining
+percentages from the last hour of observations, keyed by the existing
+quota bucket and window. A session ends when the App quits. Disabling
+monitoring clears that service's series. No history is added to disk,
+diagnostic copies, notifications or requests. The existing quota cache is
+unchanged.
+
+An observable account change starts a new series. Quota-only mode and
+reports without verified identity cannot detect every account change.
+If switching accounts, turn the affected service off and back on to clear
+its samples. Local report reads use the same bounded files on a background
+task. The change adds no data source, authorization, entitlement or tracking.
+
 ## 4.3.1: installation location and local-file reads
 
 Version `4.3.1 (35)` stores no new data and sends none. It adds no file,

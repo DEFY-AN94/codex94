@@ -106,7 +106,7 @@ struct OverviewView: View {
                 refresh: { store.refresh(trigger: .manual) }, openDetails: {}, timeZone: resetTimeZone,
                 detailSubtitle: normalizedPlanType(bucket?.planType),
                 windowIdentifierPrefix: "overview-bucket-\(index)",
-                resetLocale: resetLocale, resetCalendar: resetCalendar
+                resetLocale: resetLocale, resetCalendar: resetCalendar, trends: store.quotaTrends(for: bucket)
             )
         }
         .accessibilityIdentifier("overview-bucket-\(index)")

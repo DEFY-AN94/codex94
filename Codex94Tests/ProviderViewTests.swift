@@ -7,6 +7,76 @@ import XCTest
 final class ProviderViewTests: XCTestCase {
     private let reportedAt = Date(timeIntervalSince1970: 1_900_000_000)
 
+    func testFirstRunGuidanceMatchesNavigationAndAllowsClaudeWithoutCodexConsent() async throws {
+        let directory = try temporaryDirectory()
+        let fixture = try makeFixture(directory: directory)
+        defer { fixture.cleanUp() }
+        fixture.preferences.hasChosenIdentityMode = false
+        fixture.preferences.claudeCLIUsageEnabled = false
+        fixture.store.start()
+        for language in [LanguagePreference.english, .simplifiedChinese] {
+            fixture.preferences.language = language
+            func string(_ key: String) -> String {
+                StatusAccessibilityString.localized(key, language: language, bundle: .main)
+            }
+            let path = string("command.dashboard") + " → " + string("dashboard.connection")
+            XCTAssertTrue(string("identity.getStarted").contains(path))
+            XCTAssertTrue(string("identity.openServices").contains(string("dashboard.providers")))
+            let size = try render(
+                QuotaPopoverView(store: fixture.store, openDashboard: { _ in XCTFail("Unexpected navigation") },
+                                 quit: { XCTFail("Unexpected quit") }),
+                width: 500, dark: false, language: language,
+                name: "first-run-\(language.rawValue)", output: directory
+            )
+            XCTAssertLessThan(size.height, QuotaPopoverLayout.maximumProviderViewportHeight)
+        }
+        fixture.store.setMonitoringEnabled(true, for: .claude)
+        fixture.store.setMonitoringEnabled(false, for: .codex)
+        XCTAssertTrue(fixture.claude.isEnabled)
+        XCTAssertFalse(fixture.preferences.hasChosenIdentityMode)
+        XCTAssertFalse(fixture.preferences.claudeCLIUsageEnabled)
+        let codexCalls = await fixture.codexFetcher.calls
+        let claudeCalls = await fixture.claudeFetcher.calls
+        XCTAssertEqual(codexCalls, 0)
+        XCTAssertEqual(claudeCalls, 0)
+    }
+
+    func testPaceAndCompatibilityGuidanceAreLocalizedAndFitBothSurfaces() throws {
+        let directory = try temporaryDirectory()
+        var history = QuotaPaceHistory()
+        var trend: QuotaTrend?
+        for index in 0...2 {
+            let window = QuotaWindowSnapshot(kind: .weekly, usedPercent: 70 + 10 * index, windowMinutes: 10_080,
+                                             resetsAt: reportedAt.addingTimeInterval(5_000))
+            let bucket = QuotaBucketSnapshot(limitID: "main", limitName: nil, planType: nil, windows: [window])
+            history.observe(.init(buckets: [bucket], defaultLimitID: bucket.limitID,
+                                  fetchedAt: reportedAt.addingTimeInterval(300 * Double(index)),
+                                  account: nil, codex: nil))
+            trend = history.trends(for: bucket)[.weekly]
+        }
+        let series = try XCTUnwrap(trend)
+        let now = reportedAt.addingTimeInterval(600)
+        let estimate = try XCTUnwrap(series.estimate(at: now))
+        for language in [LanguagePreference.english, .simplifiedChinese] {
+            let chinese = language == .simplifiedChinese
+            for key in ["claude.health.formatHelp",
+                        ConnectionIssue.malformedResponse.localizationKey, "pace.help", "pace.collecting"] {
+                XCTAssertNotEqual(StatusAccessibilityString.localized(key, language: language, bundle: .main), key)
+            }
+            for compact in [false, true] {
+                let view = QuotaPaceView(trend: series, kind: .weekly, now: now, language: language,
+                                         palette: .resolve(.system, scheme: .light), compact: compact)
+                XCTAssertEqual(view.outlook(estimate), chinese ? "预计约 5 分钟后用尽" : "May run out in about 5 minutes")
+                XCTAssertTrue(view.rateText(estimate).contains("120"))
+                let width: CGFloat = compact ? 400 : 190
+                let size = try render(view, width: width, dark: false, language: language,
+                                      name: "pace-\(compact)-\(language.rawValue)", output: directory)
+                XCTAssertLessThanOrEqual(size.width, width + 1)
+                XCTAssertLessThan(size.height, compact ? 55 : 170)
+            }
+        }
+    }
+
     func testClaudeCardKeepsSourceReportTimeWhenTheViewRendersLater() throws {
         let snapshot = try claudeSnapshot()
         let first = card(snapshot: snapshot, source: .statusline, now: reportedAt.addingTimeInterval(10))
@@ -1316,7 +1386,6 @@ final class ProviderViewTests: XCTestCase {
         print("CODEX94_PROVIDER_RENDER_DIR=\(directory.path)")
         let settings = directory.appendingPathComponent("settings.json")
         let bytes = Data(#"{"statusLine":{"type":"command","command":"printf synthetic-status"},"unrelated":true}"#.utf8)
-        try bytes.write(to: settings)
         defer { try? FileManager.default.removeItem(at: settings) }
         let support = directory.appendingPathComponent("support")
         let installer = ClaudeStatuslineInstaller(
@@ -1325,15 +1394,33 @@ final class ProviderViewTests: XCTestCase {
             executableURL: directory.appendingPathComponent("SyntheticCodex94"),
             supportDirectory: support, stableInstall: true
         )
+        let fresh = try installer.previewInstall()
+        XCTAssertFalse(fresh.preservesExistingStatusline)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: settings.path))
+        try bytes.write(to: settings)
         let preview = try installer.previewInstall()
         XCTAssertTrue(preview.preservesExistingStatusline)
         for language in [LanguagePreference.english, .simplifiedChinese] {
+            let sheet = ClaudeStatuslinePreviewView(
+                preview: preview, language: language,
+                install: { XCTFail("Preview rendering must never install") },
+                cancel: {}
+            )
+            let chinese = language == .simplifiedChinese
+            let newConnection = ClaudeStatuslinePreviewView(
+                preview: fresh, language: language,
+                install: { XCTFail("Preview rendering must never install") }, cancel: {}
+            )
+            XCTAssertEqual(newConnection.summary, chinese ? "新的状态栏连接会向 Codex94 报告额度。"
+                                                         : "A new status-line connection will report quota to Codex94.")
+            XCTAssertEqual(sheet.title, chinese ? "连接 Claude Code" : "Connect Claude Code")
+            XCTAssertEqual(sheet.cancelTitle, chinese ? "取消" : "Cancel")
+            XCTAssertEqual(sheet.installTitle, chinese ? "安装连接" : "Install connection")
+            XCTAssertEqual(sheet.summary, chinese ? "已有状态栏命令会继续运行。"
+                                                 : "Your existing status-line command will continue to run.")
+            // Deliberately disagree with the host's environment in both directions (#79).
             let size = try render(
-                ClaudeStatuslinePreviewView(
-                    preview: preview,
-                    install: { XCTFail("Preview rendering must never install") },
-                    cancel: {}
-                ), width: 568, dark: false, language: language,
+                sheet, width: 568, dark: false, language: chinese ? .english : .simplifiedChinese,
                 name: "setup-preview-\(language.rawValue)", output: directory
             )
             XCTAssertLessThan(size.height, 680)
@@ -1359,7 +1446,7 @@ final class ProviderViewTests: XCTestCase {
         XCTAssertEqual(fixture.claude.statuslineSetupState, .notInstalled)
         XCTAssertTrue(fixture.claude.canInstallStatusline)
 
-        let host = FirstMouseHostingView(rootView: ClaudeStatuslineSetupView(store: fixture.claude)
+        let host = FirstMouseHostingView(rootView: ClaudeStatuslineSetupView(store: fixture.claude, language: .simplifiedChinese)
             .frame(width: 520, alignment: .leading).padding(20)
             .environment(\.locale, LanguagePreference.english.locale))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 420),
@@ -1451,7 +1538,7 @@ final class ProviderViewTests: XCTestCase {
         XCTAssertTrue(before.keys.contains("statusline-installation.json"))
         for language in [LanguagePreference.english, .simplifiedChinese] {
             let size = try render(
-                ClaudeStatuslineSetupView(store: fixture.claude), width: 360, dark: false,
+                ClaudeStatuslineSetupView(store: fixture.claude, language: language), width: 360, dark: false,
                 language: language, name: "setup-conflict-\(language.rawValue)", output: directory
             )
             XCTAssertLessThan(size.height, 420)
@@ -1474,7 +1561,7 @@ final class ProviderViewTests: XCTestCase {
         for file in recoveryFiles where file.lastPathComponent != "statusline-installation.json" {
             XCTAssertEqual(try Data(contentsOf: file), before[file.lastPathComponent])
         }
-        _ = try render(ClaudeStatuslineSetupView(store: fixture.claude), width: 360, dark: false,
+        _ = try render(ClaudeStatuslineSetupView(store: fixture.claude, language: .english), width: 360, dark: false,
                        language: .english, name: "setup-after-forgetting-record", output: directory)
     }
 
@@ -1494,7 +1581,7 @@ final class ProviderViewTests: XCTestCase {
         fixture.claude.refreshSetupState()
         XCTAssertEqual(fixture.claude.statuslineSetupState, .differentConfiguration)
         for language in [LanguagePreference.english, .simplifiedChinese] {
-            let size = try render(ClaudeStatuslineSetupView(store: fixture.claude), width: 360, dark: false,
+            let size = try render(ClaudeStatuslineSetupView(store: fixture.claude, language: language), width: 360, dark: false,
                 language: language, name: "setup-different-configuration-\(language.rawValue)", output: directory)
             XCTAssertLessThan(size.height, 460)
             XCTAssertEqual(try Data(contentsOf: manifestURL), bytes,
@@ -1549,10 +1636,10 @@ final class ProviderViewTests: XCTestCase {
             XCTAssertNotEqual(text, "claude.setup.installRequired")
             XCTAssertTrue(text.contains("/Applications/Codex94.app"))
             XCTAssertTrue(text.contains("~/Applications/Codex94.app"))
-            let size = try render(ClaudeStatuslineSetupView(store: fixture.claude), width: 360, dark: false,
+            let size = try render(ClaudeStatuslineSetupView(store: fixture.claude, language: language), width: 360, dark: false,
                 language: language, name: "setup-install-required-\(language.rawValue)", output: directory)
             XCTAssertLessThan(size.height, 420)
-            let stableSize = try render(ClaudeStatuslineSetupView(store: stable.claude), width: 360, dark: false,
+            let stableSize = try render(ClaudeStatuslineSetupView(store: stable.claude, language: language), width: 360, dark: false,
                 language: language, name: "setup-install-allowed-\(language.rawValue)", output: stableDirectory)
             XCTAssertGreaterThanOrEqual(size.height - stableSize.height, captionLine - 0.5,
                                         "The requirement caption must be laid out when unstable: \(language.rawValue)")
@@ -1582,10 +1669,10 @@ final class ProviderViewTests: XCTestCase {
         ), "An existing connection is not asked to move the App before it can be removed")
         // No caption once installed: the App location changes nothing on screen.
         for language in [LanguagePreference.english, .simplifiedChinese] {
-            let size = try render(ClaudeStatuslineSetupView(store: fixture.claude), width: 360, dark: false,
+            let size = try render(ClaudeStatuslineSetupView(store: fixture.claude, language: language), width: 360, dark: false,
                 language: language, name: "setup-installed-outside-applications-\(language.rawValue)",
                 output: directory)
-            let stableSize = try render(ClaudeStatuslineSetupView(store: stable.claude), width: 360, dark: false,
+            let stableSize = try render(ClaudeStatuslineSetupView(store: stable.claude, language: language), width: 360, dark: false,
                 language: language, name: "setup-installed-\(language.rawValue)", output: stableDirectory)
             XCTAssertEqual(size.height, stableSize.height, accuracy: 0.5, language.rawValue)
         }
@@ -1647,6 +1734,7 @@ final class ProviderViewTests: XCTestCase {
                                                  supportDirectory: directory.appendingPathComponent("bridge"),
                                                  stableInstall: stableInstall),
             localCache: ClaudeLocalUsageCacheReader(fileURL: directory.appendingPathComponent("claude-state/.claude.json")),
+            localReadScheduler: .immediate,
             fetcherFactory: { claudeFetcher },
             notificationController: NotificationController(service: notifications),
             now: { report.reportedAt.addingTimeInterval(claudeReportAge) },

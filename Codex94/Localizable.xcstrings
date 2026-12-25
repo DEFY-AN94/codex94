@@ -1,6 +1,193 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "pace.hourly %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~%@ pp/hour"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "约 %@ 个百分点/小时"
+          }
+        }
+      }
+    },
+    "pace.beforeReset %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "May run out in about %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计约 %@后用尽"
+          }
+        }
+      }
+    },
+    "pace.throughReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Likely to last until reset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计可用至重置"
+          }
+        }
+      }
+    },
+    "pace.underMinute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "May run out in under a minute"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能在 1 分钟内用尽"
+          }
+        }
+      }
+    },
+    "pace.history %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last %@ min · %@ → %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 %@ 分钟 · %@ → %@"
+          }
+        }
+      }
+    },
+    "pace.collecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No clear pace yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消耗速度尚不明确"
+          }
+        }
+      }
+    },
+    "pace.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The line shows reported quota remaining. The estimate uses at most an hour of this session and assumes the recent pace continues. One percentage point is one hundredth of the full quota. A reset starts a new series."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲线显示已报告的剩余额度。估算采用本次运行中最近一小时内的记录，假设当前消耗速度不变。一个百分点相当于总额度的百分之一。额度重置后重新计算。"
+          }
+        }
+      }
+    },
+    "identity.getStarted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To monitor Codex, sign in with the official Codex client. You can change this choice in Dashboard → Connection."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如需监控 Codex，请先在官方 Codex 客户端登录。稍后可在「仪表盘 → 连接」更改选择。"
+          }
+        }
+      }
+    },
+    "identity.openServices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up Claude Code in Services…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往「服务」设置 Claude Code…"
+          }
+        }
+      }
+    },
+    "error.quotaFormat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unexpected Codex response. Check CLI compatibility."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 响应格式异常，请检查 CLI 版本兼容性。"
+          }
+        }
+      }
+    },
+    "claude.health.formatHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code may have changed its output format. Check your CLI version and try rereading the local report. This does not start Claude Code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 的输出格式可能已变化。请检查 CLI 版本并尝试重新读取本地报告，此操作不会启动 Claude Code。"
+          }
+        }
+      }
+    },
     "claude.health.bridge.unavailable": {
       "extractionState": "manual",
       "localizations": {

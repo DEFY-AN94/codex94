@@ -1,94 +1,6 @@
 import AppKit
 import SwiftUI
 
-enum QuotaPopoverLayout {
-    static let contentWidth: CGFloat = 500
-    static let maximumProviderViewportHeight: CGFloat = 480
-
-    @MainActor
-    static func install<Content: View>(
-        _ contentViewController: NSHostingController<Content>,
-        in popover: NSPopover
-    ) {
-        popover.contentViewController = contentViewController
-        contentViewController.view.layoutSubtreeIfNeeded()
-        resize(popover, toHeight: contentViewController.view.fittingSize.height)
-    }
-
-    @MainActor
-    static func resize(_ popover: NSPopover, toHeight measuredHeight: CGFloat) {
-        guard measuredHeight.isFinite, measuredHeight > 0 else { return }
-        let contentSize = NSSize(width: contentWidth, height: ceil(measuredHeight))
-        guard popover.contentSize != contentSize else { return }
-        popover.contentSize = contentSize
-    }
-}
-
-/// A single scroll tree whose viewport follows its actual content up to the
-/// popover limit. Measuring inside the scroll view keeps overflowing content
-/// unconstrained. Observe geometry directly so updating the viewport does not
-/// feed its height back through a preference during provider layout updates.
-struct QuotaPopoverScrollViewport<Content: View>: View {
-    let content: Content
-    @State private var contentHeight = QuotaPopoverLayout.maximumProviderViewportHeight
-
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
-    }
-
-    var body: some View {
-        ScrollView {
-            content
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .top)
-                .onGeometryChange(for: CGFloat.self) { geometry in
-                    ceil(geometry.size.height)
-                } action: { height in
-                    guard height.isFinite, height > 0, height != contentHeight else { return }
-                    contentHeight = height
-                }
-        }
-        .frame(height: min(contentHeight, QuotaPopoverLayout.maximumProviderViewportHeight), alignment: .top)
-    }
-}
-
-@MainActor
-final class QuotaPopoverHostingController<Content: View>: NSHostingController<Content> {
-    private weak var popover: NSPopover?
-    private var resizeScheduled = false
-
-    func install(in popover: NSPopover) {
-        self.popover = popover
-        popover.contentViewController = self
-        view.layoutSubtreeIfNeeded()
-        synchronizeSize()
-    }
-
-    override func viewDidLayout() {
-        super.viewDidLayout()
-        scheduleSizeSynchronization()
-    }
-
-    func synchronizeSize() {
-        guard let popover else { return }
-        let idealSize = sizeThatFits(in: NSSize(
-            width: QuotaPopoverLayout.contentWidth,
-            height: .greatestFiniteMagnitude
-        ))
-        QuotaPopoverLayout.resize(popover, toHeight: idealSize.height)
-    }
-
-    private func scheduleSizeSynchronization() {
-        guard popover != nil, !resizeScheduled else { return }
-        resizeScheduled = true
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            resizeScheduled = false
-            synchronizeSize()
-        }
-    }
-}
-
 struct QuotaPopoverView: View {
     @ObservedObject var store: AppStore
     let openDashboard: (DashboardSection?) -> Void
@@ -105,7 +17,7 @@ struct QuotaPopoverView: View {
                 if store.preferences.hasChosenIdentityMode {
                     quotaContent
                 } else {
-                    IdentityChoiceView(store: store)
+                    IdentityChoiceView(store: store) { openDashboard(.providers) }
                 }
             } else {
                 providerContent
@@ -191,7 +103,7 @@ struct QuotaPopoverView: View {
                 stateBanner
                 ResetCreditsView(store: store, compact: true).padding(.vertical, 4)
             } else {
-                IdentityChoiceView(store: store)
+                IdentityChoiceView(store: store) { openDashboard(.providers) }
             }
         }
         .accessibilityElement(children: .contain)
@@ -306,14 +218,15 @@ struct QuotaPopoverView: View {
     }
 
     private var quotaRows: some View {
-        VStack(spacing: 14) {
+        let trends = store.quotaTrends(for: store.viewedBucket)
+        return VStack(spacing: 14) {
             if let fiveHour = store.viewedBucket?.window(.fiveHour) {
                 QuotaWindowRow(
                     window: fiveHour,
                     palette: palette,
                     language: store.preferences.language,
                     referenceDate: referenceDate,
-                    timeZone: resetTimeZone
+                    timeZone: resetTimeZone, trend: trends[.fiveHour]
                 )
             }
             if let weekly = store.viewedBucket?.window(.weekly) {
@@ -322,7 +235,7 @@ struct QuotaPopoverView: View {
                     palette: palette,
                     language: store.preferences.language,
                     referenceDate: referenceDate,
-                    timeZone: resetTimeZone
+                    timeZone: resetTimeZone, trend: trends[.weekly]
                 )
             }
             if store.viewedBucket?.windows.isEmpty != false {
@@ -332,6 +245,9 @@ struct QuotaPopoverView: View {
                     Text(String(repeating: "░", count: 20))
                         .foregroundStyle(.secondary.opacity(0.45))
                         .lineLimit(1)
+                        // Fit all 20 segments like QuotaBarView without assigning
+                        // a percentage or an accessibility value to missing data.
+                        .minimumScaleFactor(0.75)
                         .frame(width: 170, alignment: .leading)
                     Text("--")
                         .frame(width: 54, alignment: .trailing)
@@ -523,133 +439,12 @@ struct ProviderQuotaSummaries: View {
                 canRefresh: store.preferences.hasChosenIdentityMode && !store.isRefreshing, showsDetails: true,
                 language: store.preferences.language, now: now, palette: palette,
                 refresh: { store.refresh(trigger: .manual) }, openDetails: { openDashboard(.connection) },
-                timeZone: resetTimeZone, compact: true, style: .terminal
+                timeZone: resetTimeZone, compact: true, style: .terminal,
+                trends: store.quotaTrends(for: store.viewedBucket)
             )
         }
     }
 
-}
-
-struct MenuBarQuotaPicker: View {
-    @ObservedObject var store: AppStore
-    var provider: QuotaProviderID = .codex
-
-    private var snapshot: QuotaSnapshot? { store.providerSnapshot(for: provider) }
-    private var selection: MenuBarQuotaSelection {
-        provider == .codex ? store.preferences.menuBarQuotaSelection : store.preferences.claudeMenuBarQuotaSelection
-    }
-
-    var selectionBinding: Binding<MenuBarQuotaSelection> {
-        Binding(get: { selection }, set: { store.setMenuBarQuotaSelection($0, for: provider) })
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 8) {
-                Picker("display.label", selection: selectionBinding) {
-                    ForEach(store.menuBarQuotaOptions(for: provider)) { option in
-                        Text(verbatim: optionLabel(option))
-                            .help(Text(verbatim: optionLabel(option, abbreviated: false)))
-                            .accessibilityLabel(Text(verbatim: optionLabel(option, abbreviated: false)))
-                            .tag(option.selection)
-                            .disabled(!option.isAvailable)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .accessibilityIdentifier(provider == .codex ? "menu-bar-quota-picker" : "claude-menu-bar-quota-picker")
-
-                if selection != .automatic && !store.menuBarQuotaOptions(for: provider).contains(where: {
-                    $0.selection == selection && $0.isAvailable
-                }) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                        .help("display.selectionUnavailable")
-                        .accessibilityLabel(Text("display.selectionUnavailable"))
-                }
-            }
-            if let text = automaticSelectionText() {
-                let fullText = automaticSelectionText(abbreviated: false) ?? text
-                Text(verbatim: text)
-                    .font(.caption2).foregroundStyle(.secondary)
-                    .lineLimit(1).truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .help(Text(verbatim: fullText))
-                    .accessibilityLabel(Text(verbatim: fullText))
-                    .accessibilityIdentifier("claude-auto-quota-selection")
-            }
-        }
-    }
-
-    /// Describes the existing resolved selection; it never resolves a different
-    /// algorithm or starts a read. Saved manual choices already name the window.
-    func automaticSelectionText(abbreviated: Bool = true) -> String? {
-        guard provider == .claude, store.preferences.claudeMonitoringEnabled,
-              selection == .automatic else { return nil }
-        let language = store.preferences.language
-        func localized(_ key: String, arguments: [CVarArg] = []) -> String {
-            StatusAccessibilityString.localized(key, arguments: arguments, language: language, bundle: .main)
-        }
-        if let display = store.providerMenuBarDisplay(for: provider), display.isHistorical {
-            let window = localized(display.kind == .fiveHour ? "quota.fiveHourShort" : "quota.weeklyShort")
-            return localized("claude.autoSelection.history %@", arguments: [window])
-        }
-        guard let snapshot, let resolved = store.providerMenuBarQuota(for: provider) else {
-            return localized("claude.autoSelection.unavailable")
-        }
-        let fullName = snapshot.displayName(for: resolved.bucket)
-        let name = abbreviated
-            ? QuotaFormatting.bucketMenuNames(in: snapshot, limit: 24)[resolved.bucket.limitID] ?? fullName
-            : fullName
-        let serviceAndBucket = fullName == provider.displayName ? provider.displayName
-            : provider.displayName + " · " + name
-        let window = localized(resolved.window.kind == .fiveHour ? "quota.fiveHourShort" : "quota.weeklyShort")
-        return localized("claude.autoSelection %@", arguments: [serviceAndBucket + " · " + window])
-    }
-
-    func optionLabel(_ option: MenuBarQuotaOption, abbreviated: Bool = true) -> String {
-        func localized(_ key: String) -> String {
-            StatusAccessibilityString.localized(key, language: store.preferences.language, bundle: .main)
-        }
-        guard option.selection != .automatic, let kind = option.kind else {
-            return localized("display.auto")
-        }
-        let suffix = " · " + localized(kind == .fiveHour ? "quota.fiveHourShort" : "quota.weeklyShort")
-            + (option.isHistorical && option.isAvailable ? " · " + localized("quota.history.short") : "")
-            + (option.isAvailable ? "" : " · " + localized("status.unavailable"))
-        let fullName = option.bucketName ?? localized("display.savedQuota")
-        guard abbreviated else { return fullName + suffix }
-
-        let limit = 30 - suffix.count
-        let names: [String: String]
-        if option.isHistorical && option.isAvailable {
-            var seen: Set<String> = []
-            let buckets: [(id: String, name: String)] = store.menuBarQuotaOptions(for: provider).compactMap { item in
-                guard item.isHistorical, item.isAvailable, let name = item.bucketName else { return nil }
-                let id: String
-                switch item.selection {
-                case .automatic: return nil
-                case .defaultBucket: id = ClaudeQuotaReport.defaultLimitID
-                case let .bucket(limitID, _): id = limitID
-                }
-                guard seen.insert(id).inserted else { return nil }
-                return (id, name)
-            }
-            names = QuotaFormatting.bucketMenuNames(buckets: buckets, limit: limit)
-        } else {
-            names = option.isAvailable
-                ? snapshot.map { QuotaFormatting.bucketMenuNames(in: $0, limit: limit) } ?? [:]
-                : [:]
-        }
-        let bucketID: String?
-        switch option.selection {
-        case .automatic: bucketID = nil
-        case .defaultBucket: bucketID = option.isHistorical ? ClaudeQuotaReport.defaultLimitID : snapshot?.defaultLimitID
-        case let .bucket(limitID, _): bucketID = limitID
-        }
-        let name = bucketID.flatMap { names[$0] } ?? QuotaFormatting.shortBucketName(fullName, limit: limit)
-        return name + suffix
-    }
 }
 
 struct QuotaWindowRow: View {
@@ -661,6 +456,7 @@ struct QuotaWindowRow: View {
     var calendar = Calendar(identifier: .gregorian)
     var timeZone: TimeZone = .autoupdatingCurrent
     var accessibilityIdentifier: String? = nil
+    var trend: QuotaTrend? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -672,13 +468,19 @@ struct QuotaWindowRow: View {
                 calendar: calendar,
                 timeZone: timeZone
             )
-            QuotaWindowRowContent(
-                window: window,
-                palette: palette,
-                reset: reset,
-                accessibilityIdentifier: accessibilityIdentifier,
-                language: language
-            )
+            VStack(alignment: .leading, spacing: 4) {
+                QuotaWindowRowContent(
+                    window: window,
+                    palette: palette,
+                    reset: reset,
+                    accessibilityIdentifier: accessibilityIdentifier,
+                    language: language
+                )
+                if let trend {
+                    QuotaPaceView(trend: trend, kind: window.kind, now: referenceDate ?? context.date,
+                                  language: language, palette: palette, compact: true)
+                }
+            }
         }
     }
 }
@@ -840,6 +642,7 @@ private struct CommandRow: View {
 
 private struct IdentityChoiceView: View {
     @ObservedObject var store: AppStore
+    let openServices: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -873,6 +676,18 @@ private struct IdentityChoiceView: View {
                 highlighted: false,
                 action: { store.chooseIdentityMode(.quotaOnly) }
             )
+
+            VStack(alignment: .leading, spacing: 6) {
+                Label("identity.getStarted", systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("identity.openServices", action: openServices)
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .accessibilityIdentifier("onboarding-open-services")
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
         }
         .padding(.bottom, 10)
     }

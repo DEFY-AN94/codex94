@@ -593,6 +593,7 @@ final class MultiProviderStoreTests: XCTestCase {
         let claudeStore = ClaudeQuotaStore(
             preferences: preferences, cache: claudeCache, installer: installer,
             localCache: ClaudeLocalUsageCacheReader(fileURL: directory.appendingPathComponent("claude-state/.claude.json")),
+            localReadScheduler: .immediate,
             fetcherFactory: { claude }, notificationController: NotificationController(service: claudeNotifications),
             now: { now }, sleep: { try await claudeSleep.sleep($0) }
         )

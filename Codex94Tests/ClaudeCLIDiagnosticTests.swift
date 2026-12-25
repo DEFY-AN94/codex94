@@ -351,7 +351,8 @@ final class ClaudeCLIDiagnosticTests: XCTestCase {
             stableInstall: true)
         let localURL = ClaudeLocalUsageCacheReader.defaultFileURL(environment: [:], homeDirectory: root)
         let store = ClaudeQuotaStore(preferences: preferences, cache: cache, installer: installer,
-            localCache: ClaudeLocalUsageCacheReader(fileURL: localURL), fetcherFactory: { fetcher },
+            localCache: ClaudeLocalUsageCacheReader(fileURL: localURL),
+            localReadScheduler: .immediate, fetcherFactory: { fetcher },
             notificationController: NotificationController(service: notifications), now: { clock.read() },
             sleep: { _ in try await Task.sleep(for: .seconds(86_400)) })
         addTeardownBlock {
