@@ -245,6 +245,9 @@ struct QuotaPopoverView: View {
                     Text(String(repeating: "░", count: 20))
                         .foregroundStyle(.secondary.opacity(0.45))
                         .lineLimit(1)
+                        // Fit all 20 segments like QuotaBarView without assigning
+                        // a percentage or an accessibility value to missing data.
+                        .minimumScaleFactor(0.75)
                         .frame(width: 170, alignment: .leading)
                     Text("--")
                         .frame(width: 54, alignment: .trailing)
