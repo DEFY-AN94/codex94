@@ -8,6 +8,37 @@ unpublished `4.0.2 (23)` work carried into 4.1.0.
 Test results and final package acceptance are separate evidence; this document
 defines component responsibilities, not a substitute for those records.
 
+## 4.3.2 candidate — observation and presentation
+
+- `ClaudeLocalReadQueue` coalesces demand on the main actor. Production
+  schedules the bounded Claude Code usage-cache read and decoding at utility
+  priority. The queue holds one live ticket and one pending purpose. A
+  pending purpose supersedes the previous result and retains one-time
+  admission and forced time rechecks. Stop invalidates the ticket. CLI
+  completion waits for the local decision so an observable identity change
+  can retire an obsolete result. Synthetic tests inject a scheduler.
+- `ClaudeResetSchedule` tracks attempts separately from corresponding
+  fresh windows. `ClaudeQuotaStore` owns polling and all CLI decisions.
+  `MenuBarQuotaPicker` and `QuotaPopoverLayout` own selection UI and sizing.
+  Neither starts a refresh. The preview uses the App language explicitly
+  across the sheet boundary and keeps generated command content literal.
+- Each store owns `QuotaPaceHistory`. Up to 32 current buckets keep a
+  series per window, with one latest sample per minute over at most one hour.
+  A known future reset is required. A changed reset or duration, detected
+  stream or account change, correction, refill, backwards timestamp or gap
+  over 35 minutes starts a new baseline. A repeated report adds no weight.
+  No new persistent state is involved. A source without identity cannot
+  establish account continuity.
+- `QuotaPaceView` uses the original report time. A trend needs a span of
+  at least one minute. Its latest sample must be less than ten minutes old.
+  A projection needs at least three observations over ten minutes or more,
+  two decreases, at least one percentage point consumed and quota left.
+  Rate is the drop divided by elapsed hours. Project from the last sample,
+  suppress elapsed estimates and treat a tie as reaching reset. An hourly
+  rate of 6 percentage points with 12% left implies about two hours at that
+  pace. Cached values never display a forecast. Charts have no timers,
+  storage, network access or influence on notifications and scheduling.
+
 ## 4.3.1 release: installation location and input hardening
 
 Version `4.3.1 (35)` adds the following ownership rules on top of

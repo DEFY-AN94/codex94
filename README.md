@@ -1,162 +1,55 @@
+<p align="center"><img src="Codex94/Assets.xcassets/AppIcon.appiconset/icon_128x128.png" alt="" width="86"></p>
+
 # Codex94
 
-**English** | [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md)　|　macOS 14+ · Apple Silicon / Intel · MIT
 
-Codex94 is an independent, unofficial macOS menu-bar app for **Codex and Claude
-Code quota monitoring**, with **Codex Token usage statistics**. See remaining
-quota, reset times and report freshness without a Dock icon; open the shared
-popover, Dashboard or floating strip when you want more detail.
+**See how much Codex and Claude Code quota is left and when it resets, right in your Mac menu bar.**
+Click for report age, or open the Dashboard to compare quota windows and Codex Token usage. No Dock icon required.
 
-Codex monitoring is on by default. Claude is optional and reads Claude Code's
-existing local usage reports by default; automatic Claude CLI reads are a
-separate, default-off choice. The app is MIT-licensed, built with SwiftUI/AppKit,
-and bundles no third-party runtime frameworks.
+[Download stable 4.3.1 (35) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.1/Codex94-4.3.1-macos-universal-unnotarized.dmg)
+· [SHA-256 checksum](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.1/Codex94-4.3.1-SHA256SUMS.txt)
+· [Verify and install](#installation) · [Source and release notes](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1)
 
-**Latest stable:** [`4.3.1 (35)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1)
-· macOS 14+ · Apple Silicon and Intel · English and Simplified Chinese
+> The DMG is unsigned and unnotarized. The App has an ad-hoc signature only. Verify both files before opening.
+> Codex94 is independent and unofficial, with no affiliation, endorsement or sponsorship from OpenAI or Anthropic.
 
-[Features](#features) · [Screenshots](#screenshots) · [Install](#installation)
-· [Privacy](#security-and-privacy) · [Development](#development-and-build)
-· [Changelog](CHANGELOG.md)
+[Screenshots](#screenshots) · [Features](#features) · [FAQ](#faq) · [Privacy](#security-and-privacy) · [Development](#development-and-build) · [Changelog](CHANGELOG.md)
 
-> Codex94 is not affiliated with, endorsed by, or sponsored by OpenAI or
-> Anthropic. Codex `app-server` is experimental; upstream CLI and statusline
-> formats may change. Distribution is unsigned/unnotarized as explained below.
+## Getting started
 
-Version 4.1.7 fixes Claude CLI parsing stalls: usage parsing continues
-during terminal redraws. The probe keeps its 20-second default deadline, 1 MiB
-output cap and one-second report stability requirement; cached values are not
-accepted while `/usage` shows `refreshing`. New local probe diagnostics contain
-only fixed-enum `phase`, `result` and `issue` values, `usage_sent` and
-`terminal_received` booleans, and `duration_ms`, without terminal text, paths,
-account details or quota values. See
-[4.1.7 changes](CHANGELOG.md#417---2026-10-18).
+1. [Verify and install](#installation) Codex94 and sign in with the official Codex client. On first launch, choose **Quota only** or **Quota + account**.
+2. For Claude, turn on monitoring in **Dashboard → Services**. It reads existing Claude Code reports locally. Automatic CLI reads are off by default. The statusline connection is optional.
+3. Choose quota windows, layout and colors in **Display**. Keep a service visible in the floating strip or open **Token usage** for Codex charts and exports.
 
-### Earlier release: 4.2.0 (33)
+| What you want to know | Where to look |
+| --- | --- |
+| How much is left for each service? | A single menu item, compact dual rings or separate items with independent quotas |
+| How current is the data? | Report times in the popover and the Claude source-health card in Services |
+| Which days used the most tokens? | Codex bar and line charts, custom ranges and CSV / PNG exports |
 
-Version 4.2.0 adds a Claude source-health card in **Dashboard →
-Services**, a separate local-report reread action that never starts the CLI,
-and the latest completed CLI diagnostic in the existing Diagnostics flow.
-The card explains the accepted report, its age and available recovery actions;
-displaying it does not fetch quota. **Read local reports again** does not obtain new cloud
-usage or change the report's original timestamp, even when automatic CLI
-reading is enabled. **Read once with the CLI** remains a separate explicit
-action with its existing warning. **View source details** in the Claude popover
-opens Services; **Review statusline setup** returns to the existing setup and
-confirmation controls.
+**In development · 4.3.2 (36)** addresses [the preview language issue #79](https://github.com/DEFY-AN94/codex94/issues/79),
+moves Claude local reads off the main actor and adds in-session quota trends and a reset outlook to Overview and the popover.
+Forecasts depend on recent changes and disappear when evidence is stale or insufficient. These changes are unreleased.
+[Candidate acceptance checklist (Chinese)](docs/4.3.2-ACCEPTANCE.md)
 
-Completed-read diagnostics stay in memory and enter the clipboard only when
-you choose to copy redacted diagnostics. Synthetic CLI replay fixtures and
-source/lifecycle sequence tests cover production parsing and state paths;
-they do not establish live compatibility with every upstream CLI version.
-See [4.2.0 changes](CHANGELOG.md#420---2026-11-14) and the
-[compatibility evidence](docs/CLI_COMPATIBILITY.md). Candidate checks and
-maintainer acceptance are recorded separately in the [release records](docs/RELEASING.md).
+## Screenshots
 
-This release includes the changes merged through
-[4.1.8 PR #71](https://github.com/DEFY-AN94/codex94/pull/71). Version 4.1.8 was
-not published separately; 4.2.0 includes its fixes:
+[Historical screenshots and synthetic data provenance](docs/images/readme/PROVENANCE.md) preserve the original capture records.
 
-Claude's local cache, optional CLI and new statusline connections use the same
-validated `CLAUDE_CONFIG_DIR`. When changing that directory with an existing
-connection, start Codex94 with the original
-configuration and remove the connection in Services before installing it for
-the new directory. Reports from a mismatched or retired installation are not
-adopted automatically; an installation identifier is not account verification.
-Before downgrading to 4.1.7 or earlier, use 4.2.0's Services page to remove
-any connection installed by 4.2.0 or the unpublished 4.1.8 candidate. Older
-Apps do not understand the new wrapper.
+## FAQ
 
-The inherited changes also fix repeated notifications after toggling Claude CLI reads,
-Codex discovery cancellation, Xcode selection and the old-data indicator during
-Token statistics retries. See [inherited 4.1.8 changes](CHANGELOG.md#inherited-418-changes-unpublished).
-Published on **2026-11-14** (Australia/Melbourne); see the
-[release verification record](docs/RELEASING.md#420-release-verification--2026-11-14).
+**Why is Claude unchanged?** Check `/usage` in Claude Code and the report time in Services.
+**Read local reports again** only rereads available data. Bridge activity does not renew a quota report.
+If a CLI format changes, consult the [compatibility evidence](docs/CLI_COMPATIBILITY.md) and share only redacted diagnostics.
 
-Known issue in 4.2.0: Command-comma can open an empty Settings window when the
-popover is closed ([#73](https://github.com/DEFY-AN94/codex94/issues/73)).
-Version 4.3.0 fixes it.
+**Why is the setup preview in another language?** The 4.3.1 sheet can follow macOS. Cancel to leave settings unchanged.
+New connections require launching from `/Applications/Codex94.app` or `~/Applications/Codex94.app`.
 
-### Previous release: 4.3.0 (34)
-
-Version 4.3.0 was published on **2026-11-15** (Australia/Melbourne).
-
-- Application Settings and **⌘,** open or restore the existing Dashboard,
-  including when the popover is closed, addressing
-  [#73](https://github.com/DEFY-AN94/codex94/issues/73). The shortcut remains
-  application-local and does not register a global hotkey.
-- Services distinguishes **recently recorded statusline activity** from the
-  quota report itself. A connection can be active without receiving quota
-  fields or a changed quota value. Missing activity records do not prove that
-  the bridge was not invoked, and activity never makes an old report fresh.
-- All Claude sources use a strict **less than 10 minutes** recent-report
-  boundary. Older values remain cached or historical; they cannot drive new
-  quota alerts or defer a needed automatic CLI read. Source timestamps,
-  pending-source confirmation and weekly-only support are preserved.
-- Optional automatic CLI checks first reuse an eligible recent report. The
-  selected **1/5/15/30-minute** check interval stays in effect; automatic
-  starts are at least **60 seconds** apart, and transient failures cool down
-  for **1/2/5/10/15 minutes**, capped at 15 minutes. Opening the popover or
-  waking the Mac does not bypass the cooldown. **Read local reports again**
-  still never starts the CLI; **Read once with the CLI** remains one explicit
-  read without enabling automatic checks or queueing repeated clicks.
-
-Version 4.3.0 adds one bounded, local installation-scoped bridge-health record;
-it contains no account identity or quota values. CLI failure/cooldown state stays
-in memory. It adds no OAuth, credential access, direct Claude HTTP client or
-guarantee of live App/web usage. See [4.3.0 changes](CHANGELOG.md#430---2026-11-15),
-[privacy details](PRIVACY.md#430-local-bridge-health-and-on-demand-cli),
-the [acceptance checklist](docs/4.3.0-ACCEPTANCE.md) and the
-[release verification record](docs/RELEASING.md#430-release-verification--2026-11-15). Local acceptance had documented limits, and
-first-launch Gatekeeper acceptance is not established.
-
-Known issue in 4.2.0 and 4.3.0: with no statusline connection installed,
-**Preview setup…** in Services can open an empty sheet that cannot be closed
-and that blocks quitting. Force quit Codex94 from Activity Monitor if it
-appears. Existing connections and their removal are not affected. Version
-4.3.1 fixes it. The empty sheet was observed on 4.3.0; 4.2.0 shares the code
-but was not retested.
-
-### Current release: 4.3.1 (35)
-
-Version 4.3.1 was published on **2026-11-18** (Australia/Melbourne); the
-installation links below select it. It contains hardening changes and one
-defect fix on top of 4.3.0.
-
-- A **new statusline connection** can be installed only while Codex94 runs from
-  exactly `/Applications/Codex94.app` or `~/Applications/Codex94.app`, the
-  locations Launch at login already accepts, because the connection saves the
-  App's location in Claude Code settings. Anywhere else, such as a disk image,
-  Services disables the install preview and explains why. An existing
-  connection is still shown and can still be removed from any location.
-  Removing an old record after a conflict still requires Codex94 to run from
-  the same path that created the connection, as before.
-- The install preview no longer opens as an empty sheet that cannot be closed,
-  the known issue described above.
-- Installing or removing a connection no longer writes escaped slashes (`\/`)
-  into the Claude Code settings file. Existing connections are unaffected.
-- The Claude CLI screen replay no longer crashes on extreme cursor-movement
-  parameters. Codex app-server response ids, error codes and quota-window
-  fields that are Booleans, non-finite or not representable as a native
-  integer are treated as absent instead of misread. The Codex quota cache is
-  read only as a regular, singly linked file of at most 1 MiB owned by the
-  current user that is not itself a symbolic link (symbolic links in its parent
-  folders remain allowed). The read leaves an unreadable cache untouched, and
-  quota appears after the next successful quota refresh.
-
-Known issue in 4.3.1: the install preview sheet does not follow the language
-chosen in Codex94. During acceptance it appeared in English, the first macOS
-language, while the rest of the App was in Simplified Chinese; it appears to
-use the macOS language. Its buttons work and what it writes is correct
-([#79](https://github.com/DEFY-AN94/codex94/issues/79)).
-
-An earlier build did not pass App acceptance because of the empty preview
-sheet. The maintainer accepted the fixed build on 2026-11-17 with the known
-issue above. That acceptance did not exercise removing a connection from a
-stable location, the English App language, a real CLI read or any Gatekeeper
-flow, and first-launch Gatekeeper acceptance is not established. See
-[4.3.1 changes](CHANGELOG.md#431---2026-11-18) and the
-[release verification record](docs/RELEASING.md#431-release-verification--2026-11-18).
+**Changing configuration or downgrading?** Before switching `CLAUDE_CONFIG_DIR`, launch with the original configuration
+and remove the existing connection in Services. Then install for the new directory. Before returning to 4.1.7 or earlier,
+use your current version to remove any connection installed by the 4.1.8 candidate or later. Older versions cannot read the
+new wrapper command. Installation identifiers do not verify account identity.
 
 ## Features
 
@@ -329,64 +222,6 @@ can start; repeated one-time clicks do not queue extra reads.
   there is no background update polling or automatic installation. Users of
   `0.2.2`, which has no update-check command, must manually install a later release.
   See [update checks and maintenance](docs/updating.md).
-
-## Getting started
-
-1. Install the app using one of the methods below and sign in with the official
-   Codex client. On first launch, choose **Quota only** or **Quota + account**.
-2. To monitor Claude, enable it in **Dashboard → Services**. Claude Code must
-   already have a local usage report, for example after opening its `/usage`
-   screen. Enable or install the optional sources only if you need them.
-3. Choose menu-bar services in **Services**, quota/layout/colors in **Display**,
-   and the floating-window service independently. Set alerts and the shortcut
-   only if desired.
-4. Open **Token usage** for Codex statistics. If data is missing, check source,
-   report age and sign-in guidance before using **Refresh** or **Diagnostics**.
-
-## Screenshots
-
-All screenshots use isolated synthetic data, not a real account or live usage.
-These are historical captures, not screenshots of the current 4.3.1 interface.
-The chart previews were captured during `0.3.0 (14)` candidate testing and
-show **Bar chart** and **Line chart** over the same seven reported days. These
-original synthetic captures remain unchanged, from [CI run 35521556558](https://github.com/DEFY-AN94/codex94/actions/runs/35521556558).
-The usage dates are fixed in **2033**; the zero on May 15 is an explicit fixture
-value, not a filled-in missing day.
-
-<p align="center">
-  <a href="docs/images/readme/token-usage-bar-0.3.0-en.png"><img src="docs/images/readme/token-usage-bar-0.3.0-en.png" alt="Codex94 0.3.0 candidate showing a seven-day bar chart with synthetic May 2033 token records" width="440"></a>
-  <a href="docs/images/readme/token-usage-line-0.3.0-en.png"><img src="docs/images/readme/token-usage-line-0.3.0-en.png" alt="Codex94 0.3.0 candidate showing the same synthetic seven-day records as a line chart" width="440"></a>
-</p>
-<p align="center"><strong>Token usage: switch between bars and lines</strong></p>
-
-[View the Simplified Chinese summary cards](docs/images/readme/token-usage-overview-0.3.0-zh-Hans.png)
-or inspect the [exact screenshot provenance](docs/images/readme/PROVENANCE.md).
-
-<details>
-<summary>Earlier quota interface — historical screenshots</summary>
-
-The retained menu-bar sample is from `v0.1.7`, the popover images from `0.1.8`,
-and the Dashboard Overview images from `0.1.9` GitHub-hosted CI. Their fixed
-future Reset dates are synthetic test values. These files remain unchanged
-and show their original interfaces, not the `0.2.2` additions or the `0.3.0`
-statistics and update UI.
-
-<p align="center">
-  <img src="docs/images/readme/menu-bar.png" alt="Codex94 menu bar ring showing 79 percent remaining" width="144">
-</p>
-<p align="center"><strong>Compact menu bar status</strong></p>
-
-<p align="center">
-  <img src="docs/images/readme/popover-en.png" alt="Codex94 English CLI-style quota popover" width="500">
-</p>
-<p align="center"><strong>CLI-style quota popover</strong></p>
-
-<p align="center">
-  <img src="docs/images/readme/dashboard-en.png" alt="Codex94 English Overview showing synthetic quota buckets in Terminal Dark" width="900">
-</p>
-<p align="center"><strong>Quota Overview</strong></p>
-
-</details>
 
 ## Installation
 

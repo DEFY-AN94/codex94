@@ -6,6 +6,40 @@ set and installation instructions, see [README.md](README.md) or
 evidence lives in [docs/RELEASING.md](docs/RELEASING.md). Historical validation
 below applies only to its recorded version and does not validate later releases.
 
+## 4.3.2 - Unreleased
+
+Candidate `4.3.2 (36)`. The published download remains 4.3.1 (35).
+[Manual acceptance](docs/4.3.2-ACCEPTANCE.md) is pending.
+
+### Fixed
+
+- The Claude statusline install preview now uses the App language even if
+  macOS uses another language ([#79](https://github.com/DEFY-AN94/codex94/issues/79)).
+  Commands and paths are still shown verbatim. Previewing and cancelling
+  leave Claude settings untouched.
+- Read and decode Claude Code's local usage file off the main actor. A burst
+  of requests shares one pending reread. Results from a stopped service are
+  discarded, and the store reconciles local account changes before accepting
+  CLI results.
+
+### Added
+
+- Overview can show remaining-quota trends for Codex buckets and shared
+  Claude windows. After several recent observations the Dashboard and popover
+  show consumption in percentage points per hour and an estimate of whether
+  quota will last until reset. The estimate assumes a steady pace. No
+  additional reads, notifications or saved history are involved.
+- The initial quota choice links directly to Services for Claude setup.
+  Unexpected Codex responses and invalid Claude CLI output have localized
+  compatibility guidance. See the [evidence matrix](docs/CLI_COMPATIBILITY.md).
+
+### Maintenance
+
+- Separate reset scheduling, quota selection and popover sizing from the
+  store and main view. Keep the CLI defaults and existing trust boundaries.
+- Pin artifact upload 7.0.2 and download 8.0.2 to reviewed commits. Put
+  stable downloads and setup ahead of reference material in both READMEs.
+
 ## 4.3.1 - 2026-11-18
 
 Version `4.3.1 (35)` was published on the date above, following the published
