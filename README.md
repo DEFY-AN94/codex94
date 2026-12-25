@@ -47,7 +47,11 @@ These examples use synthetic quotas, reset dates and Token counts.
 </p>
 
 <details>
-<summary>Explore Overview, Token usage and chart styles</summary>
+<summary>Explore the floating window, Overview, Token usage and chart styles</summary>
+
+<p align="center">
+  <a href="docs/images/readme/floating-expanded-4.3.2-en.png"><img src="docs/images/readme/floating-expanded-4.3.2-en.png" width="480" alt="Expanded floating window with weekly quota, available resets and a Dashboard shortcut"></a>
+</p>
 
 ![Overview with the available reset count and weekly Codex quota](docs/images/readme/dashboard-4.3.2-en.png)
 

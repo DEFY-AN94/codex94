@@ -47,7 +47,11 @@
 </p>
 
 <details>
-<summary>查看总览、Token 统计和图表样式</summary>
+<summary>查看悬浮窗、总览、Token 统计和图表样式</summary>
+
+<p align="center">
+  <a href="docs/images/readme/floating-expanded-4.3.2-en.png"><img src="docs/images/readme/floating-expanded-4.3.2-en.png" width="480" alt="展开后的英文悬浮窗，显示每周额度、可用重置次数和仪表盘入口"></a>
+</p>
 
 ![总览页中的可用重置次数与 Codex 每周额度](docs/images/readme/dashboard-4.3.2-zh-Hans.png)
 

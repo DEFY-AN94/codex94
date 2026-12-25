@@ -17,6 +17,7 @@ unmodified App source (`instrumentedAUT: false`).
 | [providers · 17874274073](https://github.com/DEFY-AN94/codex94/actions/runs/51848702385/artifacts/17874274073) | `e5a423fda70b50f5495c1f99deb02dae8328725eba6a6e90f005c7de4b8e3028` |
 | [display · 17874084206](https://github.com/DEFY-AN94/codex94/actions/runs/51848702385/artifacts/17874084206) | `0ddc304bfc5f3fd4e4885676315eb1db9caafb6181303f55dc15e3318553538b` |
 | [usage · 17875844036](https://github.com/DEFY-AN94/codex94/actions/runs/51848702385/artifacts/17875844036) | `6418e96efd811c1d998cc5a555ba3c1bf682e51b902d9d457bcc0de12dffdb62` |
+| [floating · 17876324454](https://github.com/DEFY-AN94/codex94/actions/runs/51848702385/artifacts/17876324454) | `91acb5e6715f46fd154c0d7805ff270c0773af1c9f8b60e09f983b3115e26d3f` |
 
 | Repository file | Original CI filename | View |
 | --- | --- | --- |
@@ -29,9 +30,11 @@ unmodified App source (`instrumentedAUT: false`).
 | [token-usage-overview-4.3.2-zh-Hans.png](token-usage-overview-4.3.2-zh-Hans.png) | `usage-complete-zh-Hans.png` | Token summary, Simplified Chinese, light appearance |
 | [token-usage-bar-4.3.2-en.png](token-usage-bar-4.3.2-en.png) | `usage-seven-days-en.png` | Seven-day bar chart, English |
 | [token-usage-line-4.3.2-en.png](token-usage-line-4.3.2-en.png) | `usage-line-seven-days-en.png` | Seven-day line chart, English |
+| [floating-expanded-4.3.2-en.png](floating-expanded-4.3.2-en.png) | `floating-expanded-en.png` | Expanded floating quota strip, English |
 
 The providers scenario used a fake Claude Code client. The reset dates
 in 2033 are fixtures. Dates near the CI run reflect the runner clock.
+The floating scenario used `fixed-synthetic-quota`.
 The usage scenario used `fixed-synthetic-account-aggregates` with
 `identityRequestsAllowed: false`. Token charts and summary cards are
 separate viewports. Both seven-day charts use May 12–18, 2033. The zero
@@ -52,6 +55,7 @@ fb5fe0a20291607ce27634f0ce6a5e348c6b41d93a650ac632b5e0bcb80e68f8  dashboard-4.3.
 dc704372db179786aba4fdd3ab529bf54b816467f9e8847ac4877c9dfef4b932  token-usage-overview-4.3.2-zh-Hans.png
 7b1432ff71da1573bf30cc6070ff1cbd1ec3c3c7af89e6ca1fd31e6d480ab5eb  token-usage-bar-4.3.2-en.png
 a831dc1ba83dfe328dba6cd26a925b1092a21302faf3bb35f6a67a136b004208  token-usage-line-4.3.2-en.png
+0a2b814abc9993143d084f6878755eb738aa7b869fda31ebf8ad074ff710b261  floating-expanded-4.3.2-en.png
 ```
 
 GitHub retains the artifacts for seven days. Later changes to the
