@@ -25,7 +25,14 @@ Candidate `4.3.2 (36)`. The published download remains 4.3.1 (35).
 - Read and decode Claude Code's local usage file off the main actor. A burst
   of requests shares one pending reread. Results from a stopped service are
   discarded, and the store reconciles local account changes before accepting
-  CLI results.
+  CLI results. A superseded read still invalidates previous-account data.
+  Wake and clock changes expire visible windows while the file is being read.
+  Changing automatic CLI preferences preserves forced time checks and cancels
+  queued one-time actions.
+- Connection now offers both Codex choices on first use. Overview and Token
+  usage guide users there until a choice is made, including after Claude setup.
+- Start a new trend when the reported plan changes. Count an exact one-point
+  drop even when fractional usage rounds just below that threshold.
 
 ### Added
 

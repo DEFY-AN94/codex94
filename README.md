@@ -30,9 +30,12 @@ Click for report age, or open the Dashboard to compare quota windows and Codex T
 
 **In development · 4.3.2 (36)** addresses [the preview language issue #79](https://github.com/DEFY-AN94/codex94/issues/79),
 moves Claude local reads off the main thread and adds a Claude setup link on first launch.
+You can choose a Codex data mode in **Dashboard → Connection** after setting up Claude.
+Opening these pages leaves both Codex permissions and the Claude CLI switch unchanged.
 Overview charts recent quota readings. Both Overview and the popover can estimate whether quota will last until reset.
 The estimate needs at least three readings spanning ten minutes and two decreases totaling at least one percentage point.
-It disappears when the latest report is ten minutes old. These changes are unreleased.
+The estimate disappears when the latest report is ten minutes old. A change in the reported plan starts a new trend.
+These changes are unreleased.
 [Candidate acceptance checklist (Chinese)](docs/4.3.2-ACCEPTANCE.md)
 
 ## Screenshots
@@ -183,11 +186,14 @@ percentages from different reports are never averaged or merged. Disabling
 CLI reading discards only CLI data. CLI cleanup finishes before another client
 can start; repeated one-time clicks do not queue extra reads.
 
-- A local-cache report is fresh for **60 minutes** after Claude Code fetched it;
-  statusline reports use **10 minutes**, and CLI reports use the larger of
-  10 minutes and the refresh interval plus 60 seconds. Older reports show a
-  cached marker and their original source time. Rereading a local file does
-  not fetch fresh cloud usage or make its timestamp newer.
+- All three sources use the same freshness rule. A report must be **less than
+  10 minutes old** and have at least one unexpired shared window. Older
+  reports keep their original time and show a cached marker. A longer refresh
+  interval does not extend freshness. Rereading a local file does not fetch new
+  cloud usage or change the time of the observation.
+- Automatic CLI reads respect a one-minute minimum between starts and wait
+  longer after repeated failures. Login or setup errors pause automatic reads.
+  **Read local reports again** never requests a CLI read.
 - Ordinary Claude App/web chats do not produce Claude Code statusline reports.
   Statusline quota appears only after that Code session receives an API response.
   Its account identity is unverified; a different reporting session requires

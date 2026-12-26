@@ -13,10 +13,18 @@ defines component responsibilities, not a substitute for those records.
 - `ClaudeLocalReadQueue` coalesces demand on the main actor. Production
   schedules the bounded Claude Code usage-cache read and decoding at utility
   priority. The queue holds one live ticket and one pending purpose. A
-  pending purpose supersedes the previous result and retains one-time
-  admission and forced time rechecks. Stop invalidates the ticket. CLI
-  completion waits for the local decision so an observable identity change
-  can retire an obsolete result. Synthetic tests inject a scheduler.
+  pending purpose supersedes the previous percentages. Observed account
+  changes, logout and loss of a known file still invalidate old data. A
+  partial rewrite alone leaves the last accepted report eligible. A CLI
+  preference change revokes queued clicks and keeps forced time rechecks.
+  Stop invalidates the ticket. Restart waits for local inspection before
+  displaying any retained report. CLI completion also waits for the local
+  decision. Wake and clock changes apply expiry to the visible report
+  immediately without selecting a new source or delivering notifications.
+  Synthetic tests inject a scheduler.
+- The popover and Connection share the first two Codex permission choices.
+  Opening Services or browsing the Dashboard leaves the choice unset.
+  Overview and Token usage link to Connection until the user chooses.
 - `ClaudeResetSchedule` tracks attempts separately from corresponding
   fresh windows. `ClaudeQuotaStore` owns polling and all CLI decisions.
   `MenuBarQuotaPicker` and `QuotaPopoverLayout` own selection UI and sizing.
@@ -24,7 +32,7 @@ defines component responsibilities, not a substitute for those records.
   across the sheet boundary and keeps generated command content literal.
 - Each store owns `QuotaPaceHistory`. Up to 32 current buckets keep a
   series per window, with one latest sample per minute over at most one hour.
-  A known future reset is required. A changed reset or duration, detected
+  A known future reset is required. A changed plan, reset or duration, detected
   stream or account change, correction, refill, backwards timestamp or gap
   over 35 minutes starts a new baseline. A repeated report adds no weight.
   No new persistent state is involved. A source without identity cannot
@@ -479,9 +487,10 @@ report is shown and whether it still counts as current.
   replace it only when its `reportedAt` is strictly newer; equal times keep the
   primary. Exactly one report is shown, so percentages from different sources
   are never averaged or merged.
-- `maximumAge(for:)` is 60 minutes for the cache (Claude Code's own last-known
-  rule), the existing 10-minute baseline for statusline, and
-  `max(10 min, refresh interval + 60 s)` for CLI.
+- In 4.1.0, `maximumAge(for:)` was 60 minutes for the cache, ten minutes
+  for statusline and `max(10 min, refresh interval + 60 s)` for CLI.
+  Since 4.3.0 all three sources require an age in `[0, 600)` seconds.
+  Increasing the refresh interval does not extend this boundary.
 - `isCurrent` also requires a non-empty snapshot. Windows whose reset time
   passed disappear and are never shown as 100% remaining. Past the age limit
   the UI shows the amber cached marker and the data time but keeps the numbers.
