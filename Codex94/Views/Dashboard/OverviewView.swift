@@ -3,6 +3,7 @@ import SwiftUI
 struct OverviewView: View {
     @ObservedObject var store: AppStore
     var openProviderSettings: () -> Void = {}
+    var openConnection: () -> Void = {}
     var referenceDate: Date? = nil
     var resetLocale: Locale? = nil
     var resetCalendar = Calendar(identifier: .gregorian)
@@ -15,7 +16,10 @@ struct OverviewView: View {
             if store.preferences.enabledProviders.isEmpty {
                 ProvidersDisabledView(openSettings: openProviderSettings)
             }
-            if store.preferences.codexMonitoringEnabled {
+            if store.preferences.codexMonitoringEnabled && !store.preferences.hasChosenIdentityMode {
+                CodexSetupPrompt(openConnection: openConnection)
+                    .padding(.bottom, 18)
+            } else if store.preferences.codexMonitoringEnabled {
                 statusGroup
                     .padding(.bottom, 18)
 
@@ -132,5 +136,25 @@ struct OverviewView: View {
             scheme: colorScheme,
             overrides: store.preferences.statusAccentOverrides
         )
+    }
+}
+
+struct CodexSetupPrompt: View {
+    let openConnection: () -> Void
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("identity.subtitle")
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("recovery.openConnection", action: openConnection)
+                    .help("recovery.openConnection.help")
+                    .accessibilityIdentifier("codex-setup-open-connection")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+        } label: {
+            Text(verbatim: "Codex").font(.headline)
+        }
     }
 }

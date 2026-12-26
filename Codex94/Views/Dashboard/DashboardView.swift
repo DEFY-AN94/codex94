@@ -49,11 +49,18 @@ struct DashboardView: View {
             Group {
                 switch windowState.resolvedSelection {
                 case .overview:
-                    OverviewView(store: store, openProviderSettings: { windowState.select(section: .providers) })
+                    OverviewView(store: store, openProviderSettings: { windowState.select(section: .providers) },
+                                 openConnection: { windowState.select(section: .connection) })
                 case .usage:
                     if store.preferences.codexMonitoringEnabled {
-                        TokenUsageView(store: store.usageStore, preferences: store.preferences,
-                                       language: store.preferences.language)
+                        if store.preferences.hasChosenIdentityMode {
+                            TokenUsageView(store: store.usageStore, preferences: store.preferences,
+                                           language: store.preferences.language)
+                        } else {
+                            SettingsPage(title: DashboardSection.usage.titleKey) {
+                                CodexSetupPrompt { windowState.select(section: .connection) }
+                            }
+                        }
                     } else {
                         VStack(spacing: 12) {
                             Text("providers.usageCodexOnly").foregroundStyle(.secondary)
@@ -146,6 +153,68 @@ struct ConnectionSettingsView: View {
 
     var body: some View {
         SettingsPage(title: "dashboard.connection") {
+            if store.preferences.hasChosenIdentityMode {
+                connectionSummary
+            } else {
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if !store.preferences.codexMonitoringEnabled {
+                            Text("providers.codexDisabled").foregroundStyle(.secondary)
+                        }
+                        Text("identity.subtitle")
+                        CodexIdentityChoices(store: store)
+                    }
+                    .padding(8)
+                } label: {
+                    Text("connection.identity").font(.headline)
+                }
+                .padding(.bottom, 18)
+            }
+
+            SettingsDivider()
+
+            SettingsRow("settings.refreshInterval") {
+                Picker("settings.refreshInterval", selection: Binding(
+                    get: { store.preferences.refreshInterval },
+                    set: { store.setRefreshInterval($0) }
+                )) {
+                    ForEach(RefreshInterval.allCases) { interval in
+                        (Text(verbatim: "\(interval.rawValue) ") + Text("settings.minutesShort"))
+                            .tag(interval)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 180)
+            }
+
+            SettingsDivider()
+
+            SettingsRow("connection.codexPath") {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(store.locatedCodex?.executableURL.path ?? "—")
+                        .font(.system(.body, design: .monospaced))
+                        .textSelection(.enabled)
+                        .lineLimit(2)
+                    HStack(spacing: 10) {
+                        Text(store.locatedCodex?.version ?? "—")
+                            .foregroundStyle(.secondary)
+                        Button("connection.choose", action: chooseCodex)
+                        if store.preferences.manualCodexPath != nil {
+                            Button("connection.useAutomatic", action: clearManualCodex)
+                        }
+                    }
+                    .controlSize(.small)
+                }
+            }
+
+            if store.preferences.hasChosenIdentityMode {
+                identitySettings
+            }
+        }
+    }
+
+    private var connectionSummary: some View {
+        Group {
             SettingsRow("connection.status") {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
@@ -208,43 +277,11 @@ struct ConnectionSettingsView: View {
                     }
                 }
             }
+        }
+    }
 
-            SettingsDivider()
-
-            SettingsRow("settings.refreshInterval") {
-                Picker("settings.refreshInterval", selection: Binding(
-                    get: { store.preferences.refreshInterval },
-                    set: { store.setRefreshInterval($0) }
-                )) {
-                    ForEach(RefreshInterval.allCases) { interval in
-                        (Text(verbatim: "\(interval.rawValue) ") + Text("settings.minutesShort"))
-                            .tag(interval)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 180)
-            }
-
-            SettingsDivider()
-
-            SettingsRow("connection.codexPath") {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(store.locatedCodex?.executableURL.path ?? "—")
-                        .font(.system(.body, design: .monospaced))
-                        .textSelection(.enabled)
-                        .lineLimit(2)
-                    HStack(spacing: 10) {
-                        Text(store.locatedCodex?.version ?? "—")
-                            .foregroundStyle(.secondary)
-                        Button("connection.choose", action: chooseCodex)
-                        if store.preferences.manualCodexPath != nil {
-                            Button("connection.useAutomatic", action: clearManualCodex)
-                        }
-                    }
-                    .controlSize(.small)
-                }
-            }
-
+    private var identitySettings: some View {
+        Group {
             SettingsDivider()
 
             SettingsRow("connection.identity") {

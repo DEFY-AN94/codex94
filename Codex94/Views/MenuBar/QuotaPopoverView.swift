@@ -662,20 +662,7 @@ private struct IdentityChoiceView: View {
 
             Divider()
 
-            IdentityOption(
-                icon: "person.crop.circle.badge.checkmark",
-                title: Text("identity.account"),
-                detail: Text("identity.account.detail"),
-                highlighted: true,
-                action: { store.chooseIdentityMode(.quotaAndAccount) }
-            )
-            IdentityOption(
-                icon: "gauge.with.dots.needle.50percent",
-                title: Text("identity.quotaOnly"),
-                detail: Text("identity.quotaOnly.detail"),
-                highlighted: false,
-                action: { store.chooseIdentityMode(.quotaOnly) }
-            )
+            CodexIdentityChoices(store: store)
 
             VStack(alignment: .leading, spacing: 6) {
                 Label("identity.getStarted", systemImage: "info.circle")
@@ -690,6 +677,31 @@ private struct IdentityChoiceView: View {
             .padding(.vertical, 10)
         }
         .padding(.bottom, 10)
+    }
+}
+
+/// The popover and Connection page both require an explicit first choice.
+/// A segmented picker would make the stored default look like consent.
+struct CodexIdentityChoices: View {
+    let store: AppStore
+
+    var body: some View {
+        VStack(spacing: 0) {
+            IdentityOption(
+                icon: "person.crop.circle.badge.checkmark",
+                title: Text("identity.account"),
+                detail: Text("identity.account.detail"),
+                highlighted: true,
+                action: { store.chooseIdentityMode(.quotaAndAccount) }
+            )
+            IdentityOption(
+                icon: "gauge.with.dots.needle.50percent",
+                title: Text("identity.quotaOnly"),
+                detail: Text("identity.quotaOnly.detail"),
+                highlighted: false,
+                action: { store.chooseIdentityMode(.quotaOnly) }
+            )
+        }
     }
 }
 

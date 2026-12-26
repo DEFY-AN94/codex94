@@ -29,6 +29,14 @@ final class ProviderViewTests: XCTestCase {
                 name: "first-run-\(language.rawValue)", output: directory
             )
             XCTAssertLessThan(size.height, QuotaPopoverLayout.maximumProviderViewportHeight)
+            _ = try render(
+                ConnectionSettingsView(store: fixture.store, chooseCodex: { XCTFail("Unexpected file picker") },
+                                       clearManualCodex: { XCTFail("Unexpected path change") })
+                    .frame(height: 600),
+                width: 740, dark: false, language: language,
+                name: "first-connection-\(language.rawValue)", output: directory
+            )
+            XCTAssertFalse(fixture.preferences.hasChosenIdentityMode)
         }
         fixture.store.setMonitoringEnabled(true, for: .claude)
         fixture.store.setMonitoringEnabled(false, for: .codex)
@@ -39,6 +47,42 @@ final class ProviderViewTests: XCTestCase {
         let claudeCalls = await fixture.claudeFetcher.calls
         XCTAssertEqual(codexCalls, 0)
         XCTAssertEqual(claudeCalls, 0)
+    }
+
+    func testFirstConnectionChoiceRequestsExactlyTheModeClickedIncludingTheDefault() async throws {
+        for mode in [IdentityMode.quotaAndAccount, .quotaOnly] {
+            let directory = try temporaryDirectory()
+            let fixture = try makeFixture(directory: directory, allowsCodexSetupFetch: true)
+            defer { fixture.cleanUp() }
+            fixture.preferences.hasChosenIdentityMode = false
+            fixture.preferences.identityMode = .quotaAndAccount
+            fixture.store.start()
+            let host = FirstMouseHostingView(rootView: CodexIdentityChoices(store: fixture.store)
+                .frame(width: 480).environment(\.locale, LanguagePreference.english.locale))
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 200),
+                                  styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = host
+            window.setContentSize(host.fittingSize)
+            window.orderFront(nil)
+            defer { window.orderOut(nil) }
+            settle()
+            let before = await fixture.codexFetcher.requestedModes
+            XCTAssertTrue(before.isEmpty)
+            XCTAssertFalse(fixture.preferences.hasChosenIdentityMode)
+            // These are the two equal-height production choices shared with
+            // the popover. Target the middle of the requested row.
+            let upper = mode == .quotaAndAccount
+            let y = host.bounds.height * (upper == host.isFlipped ? 0.25 : 0.75)
+            try click(at: NSPoint(x: host.bounds.midX, y: y), in: host)
+            settle()
+            let deadline = Date().addingTimeInterval(5)
+            while fixture.store.isRefreshing, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertTrue(fixture.preferences.hasChosenIdentityMode)
+            XCTAssertEqual(fixture.preferences.identityMode, mode)
+            let after = await fixture.codexFetcher.requestedModes
+            XCTAssertEqual(after, [mode])
+        }
     }
 
     func testPaceAndCompatibilityGuidanceAreLocalizedAndFitBothSurfaces() throws {
@@ -1970,11 +2014,12 @@ private actor ProviderViewClaudeFetcher: ClaudeQuotaFetching {
 }
 private actor ProviderViewCodexFetcher: QuotaFetching {
     private var result: QuotaSnapshot?
-    private(set) var calls = 0
+    private(set) var requestedModes: [IdentityMode] = []
+    var calls: Int { requestedModes.count }
     init(result: QuotaSnapshot? = nil) { self.result = result }
     func setResult(_ value: QuotaSnapshot) { result = value }
     func fetch(executable: LocatedCodex, identityMode: IdentityMode) async throws -> QuotaSnapshot {
-        calls += 1
+        requestedModes.append(identityMode)
         if let result { return result }
         XCTFail("Provider rendering must not fetch Codex")
         throw ConnectionIssue.unknown
