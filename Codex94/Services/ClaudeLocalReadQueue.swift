@@ -49,11 +49,11 @@ final class ClaudeLocalReadQueue {
     }
 
     private let scheduler: ClaudeLocalReadScheduler
-    private var id: UUID?
+    private var active: (id: UUID, purpose: Purpose)?
     private var pending: Purpose?
     private var recheck = false
     private var task: Task<Void, Never>?
-    var isReading: Bool { id != nil }
+    var isReading: Bool { active != nil }
 
     init(scheduler: ClaudeLocalReadScheduler) {
         self.scheduler = scheduler
@@ -64,7 +64,7 @@ final class ClaudeLocalReadQueue {
     func cancel() {
         task?.cancel()
         task = nil
-        id = nil
+        active = nil
         pending = nil
         recheck = false
     }
@@ -74,27 +74,42 @@ final class ClaudeLocalReadQueue {
         while let task, !Task.isCancelled { await task.value }
     }
 
+    /// A CLI preference change revokes the previous intent, including a
+    /// one-shot click. Keep the file inspection and any forced clock check.
+    func replaceIntent(with purpose: Purpose) {
+        guard active != nil else { return }
+        pending = purpose
+    }
+
     func request(
         _ purpose: Purpose, force: Bool = false,
         read: @escaping @Sendable (Bool) -> ClaudeLocalUsageCacheReading,
+        onSuperseded: @escaping @MainActor (ClaudeLocalUsageCacheReading) -> Void = { _ in },
         deliver: @escaping @MainActor (ClaudeLocalUsageCacheReading, Purpose) -> Void
     ) {
-        if id != nil {
-            pending = pending?.combining(purpose) ?? purpose
+        if let active {
+            pending = (pending ?? active.purpose).combining(purpose)
             recheck = recheck || force
             return
         }
         let ticket = UUID()
-        id = ticket
+        active = (ticket, purpose)
         task = scheduler.submit({ read(force) }) { [weak self] reading in
-            guard let self, id == ticket else { return }
-            id = nil
+            guard let self, active?.id == ticket else { return }
+            if pending != nil {
+                // A newer request supersedes the data, but cannot undo a
+                // logout or account change already observed in this file.
+                onSuperseded(reading)
+                guard active?.id == ticket else { return }
+            }
+            active = nil
             task = nil
             if let next = pending {
-                let forceNext = force || recheck
+                // Do not reuse a captured stamp after losing its context.
+                let forceNext = force || recheck || reading.outcome != .unchanged
                 pending = nil
                 recheck = false
-                request(purpose.combining(next), force: forceNext, read: read, deliver: deliver)
+                request(next, force: forceNext, read: read, onSuperseded: onSuperseded, deliver: deliver)
             } else {
                 deliver(reading, purpose)
             }

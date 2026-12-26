@@ -119,6 +119,181 @@ final class ClaudeQuotaStoreTests: XCTestCase {
         XCTAssertNil(f.store.nextAutomaticRefreshAt)
     }
 
+    func testSupersededLogoutOrAccountChangeStillRetiresThePreviousCLI() async throws {
+        for change in ["logout", "missing", "replacement"] {
+            let reads = ControlledLocalReads()
+            let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+            let date = f.clock.read()
+            let reset = date.addingTimeInterval(3_600)
+            try writeLocalCache(f, fiveHourUsed: 10, fetchedAt: date, resetAt: reset)
+            try f.cache.capture(passivePayload(session: 1, used: 20), at: date)
+            f.store.start()
+            reads.finish()
+            f.store.readOnceWithCLI()
+            reads.finish()
+            try await wait { await f.fetcher.count() == 1 }
+
+            // A completed file establishes the boundary. A concurrent reread
+            // sees an incomplete rewrite and must not erase that evidence.
+            if change == "logout" {
+                try writeLocalCacheBytes(f, "{}")
+            } else if change == "missing" {
+                try FileManager.default.removeItem(at: f.localCacheURL)
+            } else {
+                try writeLocalCache(f, fiveHourUsed: 50, fetchedAt: date, resetAt: reset,
+                                    account: "00000000-0000-4000-8000-000000000002")
+            }
+            f.store.rereadPassiveSources()
+            try writeLocalCacheBytes(f, "{")
+            f.store.rereadPassiveSources()
+            reads.finish()
+            XCTAssertNil(f.store.snapshot, change)
+            XCTAssertTrue(f.store.isRetiringCLI, change)
+            reads.finish()
+            f.clock.advance(1)
+            await f.fetcher.complete(.success(report(at: f.clock.read(), used: 99)))
+            try await wait { !f.store.isRefreshing && !f.store.isRetiringCLI }
+            XCTAssertNil(f.store.snapshot, change)
+            XCTAssertNil(f.store.lastCLIReadAt, change)
+            XCTAssertTrue(f.store.passiveReportNeedsConfirmation, change)
+            XCTAssertEqual(f.factoryCalls.read(), 1)
+        }
+    }
+
+    func testSupersededSameAccountAndTornWritesKeepTheLastAcceptedReport() async throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        let reset = date.addingTimeInterval(3_600)
+        try writeLocalCache(f, fiveHourUsed: 10, fetchedAt: date, resetAt: reset)
+        f.store.start()
+        reads.finish()
+        f.store.readOnceWithCLI()
+        reads.finish()
+        try await wait { await f.fetcher.count() == 1 }
+        f.clock.advance(1)
+        try writeLocalCache(f, fiveHourUsed: 90, fetchedAt: f.clock.read(), resetAt: reset)
+        f.store.rereadPassiveSources()
+        try writeLocalCacheBytes(f, "{")
+        f.store.rereadPassiveSources()
+        reads.finish()
+        f.store.rereadPassiveSources()
+        reads.finish()
+        reads.finish()
+        XCTAssertEqual(f.store.localCacheState, .invalid)
+        XCTAssertEqual(f.store.reportedAt, date)
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.fiveHour)?.remainingPercent, 90)
+        XCTAssertTrue(f.store.isRefreshing)
+        XCTAssertFalse(f.store.isRetiringCLI)
+        await f.fetcher.complete(.success(report(at: f.clock.read(), used: 20)))
+        try await wait { f.store.canReadOnceWithCLI }
+        XCTAssertEqual(f.store.source, .cliUsage)
+        XCTAssertEqual(f.factoryCalls.read(), 1)
+    }
+
+    func testDisablingAutomaticCLIRevokesQueuedClickButKeepsLocalInspection() throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        f.store.start()
+        f.store.readOnceWithCLI()
+        f.store.setCLIUsageEnabled(false)
+        f.store.rereadPassiveSources()
+        try writeLocalCache(f, fiveHourUsed: 25, fetchedAt: date, resetAt: date.addingTimeInterval(60))
+        reads.finish()
+        reads.finish()
+        XCTAssertEqual(reads.count, 0)
+        XCTAssertEqual(f.store.source, .localCache)
+        XCTAssertTrue(f.store.canReadOnceWithCLI)
+        XCTAssertEqual(f.store.automaticReadState, .disabled)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
+    func testSetupRefreshCannotRepublishRetainedBackupBeforeRestartInspection() throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        try f.cache.capture(passivePayload(session: 1, used: 99), at: date)
+        f.store.start()
+        reads.finish()
+        XCTAssertEqual(f.store.source, .statusline)
+        f.store.stop()
+        f.clock.advance(1)
+        try writeLocalCache(f, fiveHourUsed: 10, fetchedAt: f.clock.read(), resetAt: date.addingTimeInterval(500))
+        f.store.start()
+        f.store.refreshSetupState()
+        XCTAssertNil(f.store.snapshot)
+        XCTAssertNil(f.store.reportedAt)
+        XCTAssertEqual(f.store.sourceHealth(at: f.clock.read()).dataState, .unavailable)
+        reads.finish()
+        XCTAssertEqual(f.store.source, .localCache)
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.fiveHour)?.remainingPercent, 90)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
+    func testEnablingAutomaticCLIDuringWakeKeepsTheForcedTimeRecheck() throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        let future = date.addingTimeInterval(5)
+        try writeLocalCache(f, fiveHourUsed: 20, fetchedAt: future, resetAt: date.addingTimeInterval(500))
+        f.store.start()
+        reads.finish()
+        XCTAssertEqual(f.store.localCacheState, .invalid)
+        f.clock.advance(5)
+        f.store.handleSystemWake(now: f.clock.read())
+        f.store.setCLIUsageEnabled(true)
+        reads.finish()
+        reads.finish()
+        XCTAssertEqual(f.store.localCacheState, .valid)
+        XCTAssertEqual(f.store.reportedAt, future)
+        XCTAssertEqual(f.store.automaticReadState, .recentReport)
+        XCTAssertEqual(f.factoryCalls.read(), 0, "An eligible report must prevent an unnecessary CLI session")
+    }
+
+    func testWakeAndClockExpireVisibleQuotaBeforeSlowReadCompletes() throws {
+        for wake in [true, false] {
+            let reads = ControlledLocalReads()
+            let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+            let date = f.clock.read()
+            try writeLocalCache(f, fiveHourUsed: 85, fetchedAt: date, resetAt: date.addingTimeInterval(60))
+            f.store.start()
+            reads.finish()
+            XCTAssertNotNil(f.store.snapshot)
+            f.clock.advance(60)
+            if wake { f.store.handleSystemWake(now: f.clock.read()) }
+            else { f.store.handleSystemClockChange(now: f.clock.read()) }
+            XCTAssertNil(f.store.snapshot)
+            XCTAssertEqual(f.store.historicalReport?.reportedAt, date)
+            XCTAssertEqual(f.store.lastIssue, .noData)
+            reads.finish()
+            XCTAssertNil(f.store.snapshot)
+            XCTAssertEqual(f.store.historicalReport?.reportedAt, date)
+            XCTAssertEqual(f.factoryCalls.read(), 0)
+        }
+    }
+
+    func testWakeOnlyExpiresElapsedWindowsAndAgesTheRemainingReportDuringInspection() throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        let payload = Data(#"{"session_id":"00000000-0000-0000-0000-000000000001","rate_limits":{"five_hour":{"used_percentage":50,"resets_at":2000000060},"seven_day":{"used_percentage":20,"resets_at":2000003600}}}"#.utf8)
+        try f.cache.capture(payload, at: date)
+        f.store.start()
+        reads.finish()
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.windows.count, 2)
+        f.clock.advance(600)
+        f.store.handleSystemWake(now: f.clock.read())
+        XCTAssertNil(f.store.snapshot?.defaultBucket?.window(.fiveHour))
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.weekly)?.remainingPercent, 80)
+        XCTAssertEqual(f.store.lastIssue, .staleData)
+        XCTAssertNil(f.store.historicalReport)
+        reads.finish()
+        XCTAssertEqual(f.store.reportedAt, date)
+        XCTAssertTrue(f.notifications.deliveries.isEmpty)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
     func testCLIUsageOffNeverCreatesOrCallsFetcherAndKeepsPassiveCacheReadable() async throws {
         let fixture = try fixture(cliEnabled: false)
         let payload = Data(#"{"session_id":"00000000-0000-0000-0000-000000000001","rate_limits":{"five_hour":{"used_percentage":31.5,"resets_at":2000001000}}}"#.utf8)

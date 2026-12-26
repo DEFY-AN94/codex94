@@ -59,6 +59,7 @@ final class ClaudeQuotaStore: ObservableObject {
     private var automaticReadAccountID: UUID?
     private var localStamp: ClaudeLocalUsageCacheStamp?
     private var localTimeRecheckAt: Date?
+    private var hasInspectedLocalCache = false
     private var passiveRequiresReconfirmation = false
     private var localIdentityInterrupted = false
     private var passiveReport: ClaudeQuotaReport?
@@ -150,14 +151,8 @@ final class ClaudeQuotaStore: ObservableObject {
         pollingTask?.cancel()
         pollingTask = nil
         isEnabled = false
-        paceHistory.reset()
-        report = nil
-        assign(\.snapshot, nil)
-        assign(\.source, nil)
-        assign(\.reportedAt, nil)
-        assign(\.lastIssue, nil)
-        assign(\.connectionState, .idle)
-        publishHistory(nil)
+        hasInspectedLocalCache = false
+        clearVisibleReport()
         logger.info("monitor=stopped")
         nextBackgroundRefreshAt = nil
         resetSchedule = ClaudeResetSchedule()
@@ -376,6 +371,7 @@ final class ClaudeQuotaStore: ObservableObject {
 
     func handleSystemWake(now: Date = Date()) {
         guard isEnabled else { return }
+        ageVisibleReport(at: now)
         armPolling()
         inspectLocalCache(for: .refresh(.systemWake), forceTimeRecheck: true)
     }
@@ -383,6 +379,7 @@ final class ClaudeQuotaStore: ObservableObject {
     func handleSystemClockChange(now: Date = Date()) {
         guard isEnabled else { return }
         paceHistory.reset()
+        ageVisibleReport(at: now)
         nextBackgroundRefreshAt = preferences.claudeCLIUsageEnabled
             ? now.addingTimeInterval(preferences.claudeRefreshInterval.seconds) : nil
         // A wall-clock rollback must not make an already attempted target new.
@@ -400,8 +397,6 @@ final class ClaudeQuotaStore: ObservableObject {
         guard preferences.claudeCLIUsageEnabled != enabled else { return }
         preferences.claudeCLIUsageEnabled = enabled
         guard !stopped else { return }
-        let interruptedRead = localReads.isReading
-        localReads.cancel()
         assign(\.preparingOneShot, false)
         retireCLIRequest()
         activeReadIssue = nil
@@ -415,8 +410,11 @@ final class ClaudeQuotaStore: ObservableObject {
         guard isEnabled else { updateNextAutomaticRefresh(); return }
         armPolling()
         projectReport(at: now())
-        if enabled { refresh(trigger: .preferenceChange) }
-        else if interruptedRead { rereadPassiveSources() }
+        if localReads.isReading {
+            localReads.replaceIntent(with: enabled ? .refresh(.preferenceChange) : .passive)
+        } else if enabled {
+            refresh(trigger: .preferenceChange)
+        }
     }
 
     private func retireCLIRequest() {
@@ -481,9 +479,9 @@ final class ClaudeQuotaStore: ObservableObject {
             assign(\.isRetiringCLI, false)
             let trigger = pendingAutomaticCLITrigger
             pendingAutomaticCLITrigger = nil
-            guard !Task.isCancelled, isEnabled, !stopped, preferences.claudeCLIUsageEnabled,
-                  let trigger else { return }
-            refresh(trigger: trigger)
+            guard !Task.isCancelled, isEnabled, !stopped, preferences.claudeCLIUsageEnabled else { return }
+            updateNextAutomaticRefresh()
+            if let trigger { refresh(trigger: trigger) }
         }
     }
 
@@ -602,6 +600,7 @@ final class ClaudeQuotaStore: ObservableObject {
 
     private func poll(generation expectedGeneration: Int) -> Bool {
         guard isEnabled, !stopped, expectedGeneration == generation else { return false }
+        ageVisibleReport(at: now())
         inspectLocalCache(for: .poll)
         return expectedGeneration == generation
     }
@@ -615,11 +614,14 @@ final class ClaudeQuotaStore: ObservableObject {
             let date = now()
             let recheck = force || (deadline.map { date >= $0 } ?? false)
             return localCacheReader.read(now: date, unchangedSince: recheck ? nil : stamp)
+        }, onSuperseded: { [weak self] reading in
+            self?.observeSupersededIdentity(reading)
         }) { [weak self] reading, purpose in
             guard let self, isEnabled, !stopped else { return }
             let previousGeneration = generation
             let date = now()
             applyLocalCache(reading, at: date)
+            hasInspectedLocalCache = true
             if purpose != .clock { loadBridgeReport() }
             if purpose == .once {
                 startOneShotIfAvailable()
@@ -638,6 +640,31 @@ final class ClaudeQuotaStore: ObservableObject {
                 updateNextAutomaticRefresh()
             }
         }
+    }
+
+    /// Discard superseded percentages, but keep evidence of an identity
+    /// boundary even if the next read races an incomplete file rewrite.
+    private func observeSupersededIdentity(_ reading: ClaudeLocalUsageCacheReading) {
+        guard isEnabled, !stopped else { return }
+        switch reading.outcome {
+        case .unchanged, .unparsable:
+            return
+        case .report(_, let accountID):
+            guard let previous = localAccountID else {
+                localAccountID = accountID
+                return
+            }
+            guard previous != accountID else { return }
+            invalidateLocalIdentity()
+            localStamp = nil
+            localTimeRecheckAt = nil
+            assign(\.localCacheState, .invalid)
+        case .absent, .unreadable, .invalid:
+            guard localAccountID != nil else { return }
+            applyLocalCache(reading, at: now())
+        }
+        hasInspectedLocalCache = false
+        clearVisibleReport()
     }
 
     private func applyLocalCache(_ reading: ClaudeLocalUsageCacheReading, at date: Date) {
@@ -870,6 +897,29 @@ final class ClaudeQuotaStore: ObservableObject {
 
     // MARK: Projection
 
+    private func clearVisibleReport() {
+        paceHistory.reset()
+        report = nil
+        assign(\.snapshot, nil)
+        assign(\.source, nil)
+        assign(\.reportedAt, nil)
+        assign(\.lastIssue, nil)
+        assign(\.connectionState, .idle)
+        publishHistory(nil)
+    }
+
+    /// Expiry must not wait for disk I/O. Do not select a different source
+    /// or generate a notification while local identity is being rechecked.
+    private func ageVisibleReport(at date: Date) {
+        guard let report, let snapshot else { return }
+        let expired = snapshot.buckets.contains { bucket in
+            bucket.windows.contains { $0.resetsAt.map { $0 <= date } ?? false }
+        }
+        if expired || (connectionState == .connected && !isCurrent(report, at: date)) {
+            presentReport(report, at: date)
+        }
+    }
+
     private func isCurrent(_ value: ClaudeQuotaReport, at date: Date) -> Bool {
         ClaudeQuotaFreshnessPolicy.isCurrent(
             value, at: date, baseline: maximumReportAge,
@@ -883,12 +933,27 @@ final class ClaudeQuotaStore: ObservableObject {
     /// cannot prove account identity. Falling back to older data never rewinds
     /// the notification observation watermark.
     private func projectReport(at date: Date) {
+        guard hasInspectedLocalCache else { return }
         reconcilePassiveEligibility()
         let usable = ClaudeQuotaFreshnessPolicy.select(localCache: localReport, statusline: passiveReport, cli: cliReport, at: date)
         // If every window expired, keep only its source/time diagnostic; never
         // create quota from that report. Eligible old reports may be displayed
         // again, but are not new notification observations.
         let selected = usable ?? ClaudeQuotaFreshnessPolicy.select(localCache: localReport, statusline: passiveReport, cli: cliReport)
+        presentReport(selected, at: date)
+        guard let selected, let snapshot,
+              ClaudeQuotaFreshnessPolicy.canNotify(
+                selected, at: date, baseline: maximumReportAge,
+                refreshInterval: preferences.claudeRefreshInterval.seconds,
+                localCache: localCacheMaximumAge, after: lastNotifiedReport?.reportedAt
+              ),
+              !passiveReportNeedsConfirmation || selected.source != .statusline else { return }
+        lastNotifiedReport = selected
+        let events = policy.events(for: snapshot, preferences: preferences.claudeNotifications)
+        notificationController.deliver(events, language: preferences.language, provider: .claude)
+    }
+
+    private func presentReport(_ selected: ClaudeQuotaReport?, at date: Date) {
         let changedStream = report?.source != selected?.source || report?.producerID != selected?.producerID
         let newObservation = changedStream || report != selected
         report = selected
@@ -925,17 +990,6 @@ final class ClaudeQuotaStore: ObservableObject {
         }
         else if current { assign(\.lastIssue, nil); assign(\.connectionState, .connected) }
         else { setIssue(.staleData) }
-
-        guard let snapshot,
-              ClaudeQuotaFreshnessPolicy.canNotify(
-                selected, at: date, baseline: maximumReportAge,
-                refreshInterval: preferences.claudeRefreshInterval.seconds,
-                localCache: localCacheMaximumAge, after: lastNotifiedReport?.reportedAt
-              ),
-              !passiveReportNeedsConfirmation || selected.source != .statusline else { return }
-        lastNotifiedReport = selected
-        let events = policy.events(for: snapshot, preferences: preferences.claudeNotifications)
-        notificationController.deliver(events, language: preferences.language, provider: .claude)
     }
 
     private func publishHistory(_ value: ClaudeQuotaHistoryPresentation?, hasCurrentQuota: Bool = false) {
