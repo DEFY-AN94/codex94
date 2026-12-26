@@ -8,15 +8,40 @@ final class QuotaPaceTests: XCTestCase {
     @discardableResult
     private func observe(_ seconds: TimeInterval, _ used: Double, reset: TimeInterval? = 18_000,
                          provider: QuotaProviderID = .codex, id: String = "default",
-                         kind: QuotaWindowKind = .fiveHour) throws -> QuotaTrend? {
+                         kind: QuotaWindowKind = .fiveHour, plan: String? = nil) throws -> QuotaTrend? {
         let window = try XCTUnwrap(QuotaWindowSnapshot(
             kind: kind, fractionalUsedPercent: used, windowMinutes: kind == .weekly ? 10_080 : 300,
             resetsAt: reset.map { base.addingTimeInterval($0) }
         ))
-        let bucket = QuotaBucketSnapshot(limitID: id, limitName: nil, planType: nil, windows: [window])
+        let bucket = QuotaBucketSnapshot(limitID: id, limitName: nil, planType: plan, windows: [window])
         history.observe(.init(buckets: [bucket], defaultLimitID: id, fetchedAt: base.addingTimeInterval(seconds),
                               account: nil, codex: nil, provider: provider))
         return history.trends(for: bucket)[kind]
+    }
+
+    func testChangingOrLosingPlanDoesNotCountAsConsumptionInTheSameCycle() throws {
+        try observe(0, 10, plan: "plus")
+        XCTAssertEqual(try observe(300, 12, plan: "plus")?.samples.count, 2)
+        let upgraded = try XCTUnwrap(observe(600, 15, plan: "pro"))
+        XCTAssertEqual(upgraded.samples.count, 1)
+        XCTAssertNil(upgraded.estimate(at: base.addingTimeInterval(600)))
+        XCTAssertEqual(try observe(900, 17, plan: "pro")?.samples.count, 2)
+        XCTAssertEqual(try observe(1_200, 19)?.samples.count, 1)
+        XCTAssertEqual(try observe(1_500, 20, plan: "pro")?.samples.count, 1)
+    }
+
+    func testFractionalOnePointThresholdDoesNotDependOnBinaryRounding() throws {
+        for (last, shouldEstimate) in [(36.4, true), (36.399_999, false)] {
+            history.reset()
+            try observe(0, 35.4, provider: .claude)
+            try observe(300, 35.9, provider: .claude)
+            let trend = try XCTUnwrap(observe(600, last, provider: .claude))
+            let estimate = trend.estimate(at: base.addingTimeInterval(600))
+            XCTAssertEqual(estimate != nil, shouldEstimate)
+            if shouldEstimate {
+                XCTAssertEqual(try XCTUnwrap(estimate).pointsPerHour, 6, accuracy: 0.000_001)
+            }
+        }
     }
 
     func testRateUsesFractionsAndExhaustionIsAnchoredToLastObservation() throws {

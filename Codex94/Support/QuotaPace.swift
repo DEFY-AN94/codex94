@@ -54,7 +54,9 @@ struct QuotaTrend: Equatable, Sendable {
         guard isVisible(at: now), samples.count >= 3, span >= 600,
               let first = samples.first, let last = samples.last, last.remaining > 0 else { return nil }
         let consumed = first.remaining - last.remaining
-        guard consumed >= 1 else { return nil }
+        // Subtracting fractional readings from 100 can put an exact
+        // one-point change (35.4 to 36.4) just below the threshold.
+        guard consumed >= 1 - 100.0.ulp else { return nil }
         let drops = zip(samples, samples.dropFirst()).count { $0.remaining > $1.remaining }
         guard drops >= 2 else { return nil }
         let exhaustion = last.date.addingTimeInterval(last.remaining * span / consumed)
@@ -64,8 +66,18 @@ struct QuotaTrend: Equatable, Sendable {
 }
 
 struct QuotaPaceHistory: Sendable {
+    private struct BucketKey: Hashable {
+        let limitID: String
+        let planType: String?
+
+        init(_ bucket: QuotaBucketSnapshot) {
+            limitID = bucket.limitID
+            planType = bucket.planType
+        }
+    }
+
     private var provider: QuotaProviderID?
-    private var buckets: [String: [QuotaWindowKind: QuotaTrend]] = [:]
+    private var buckets: [BucketKey: [QuotaWindowKind: QuotaTrend]] = [:]
 
     mutating func reset() {
         buckets.removeAll()
@@ -79,30 +91,33 @@ struct QuotaPaceHistory: Sendable {
         guard date.timeIntervalSince1970.isFinite else { reset(); return }
         if provider != snapshot.provider { reset() }
         provider = snapshot.provider
-        var next: [String: [QuotaWindowKind: QuotaTrend]] = [:]
+        var next: [BucketKey: [QuotaWindowKind: QuotaTrend]] = [:]
         for bucket in snapshot.buckets.prefix(32) {
             // Claude's model-specific rows have no trend display. Retain only
             // the shared windows instead of keeping unused model histories.
             if snapshot.provider == .claude, bucket.limitID != snapshot.defaultLimitID { continue }
+            // A plan change may change the quota denominator even when the
+            // service reuses the same bucket ID and reset date.
+            let key = BucketKey(bucket)
             var windows: [QuotaWindowKind: QuotaTrend] = [:]
             for window in bucket.windows {
                 guard let reset = window.resetsAt, reset.timeIntervalSince1970.isFinite, reset > date,
                       (0...100).contains(window.usedPercent) else { continue }
                 var trend = QuotaTrend(reset: reset, windowMinutes: window.windowMinutes)
-                if let previous = buckets[bucket.limitID]?[window.kind],
+                if let previous = buckets[key]?[window.kind],
                    previous.reset == reset, previous.windowMinutes == window.windowMinutes {
                     trend = previous
                 }
                 trend.append(.init(date: date, remaining: window.preciseRemainingPercent))
                 windows[window.kind] = trend
             }
-            if !windows.isEmpty { next[bucket.limitID] = windows }
+            if !windows.isEmpty { next[key] = windows }
         }
         buckets = next
     }
 
     func trends(for bucket: QuotaBucketSnapshot?) -> [QuotaWindowKind: QuotaTrend] {
-        guard let bucket, let trends = buckets[bucket.limitID] else { return [:] }
+        guard let bucket, let trends = buckets[BucketKey(bucket)] else { return [:] }
         return trends.filter { kind, trend in
             guard let window = bucket.window(kind) else { return false }
             return window.resetsAt == trend.reset && window.windowMinutes == trend.windowMinutes
