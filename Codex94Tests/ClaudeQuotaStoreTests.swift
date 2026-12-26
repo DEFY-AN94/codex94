@@ -160,6 +160,30 @@ final class ClaudeQuotaStoreTests: XCTestCase {
         }
     }
 
+    func testPassiveAccountChangeClearsTheCLIReadingStateWithoutWaitingForAPoll() async throws {
+        let f = try fixture()
+        let now = f.clock.read()
+        let reset = now.addingTimeInterval(3_600)
+        try writeLocalCache(f, fiveHourUsed: 10, fetchedAt: now.addingTimeInterval(-600), resetAt: reset)
+        f.store.start()
+        try await wait { await f.fetcher.count() == 1 }
+        await f.fetcher.complete(.success(report(at: now, used: 20)))
+        try await wait { !f.store.isRefreshing }
+
+        // A passive reread retires the idle client without queuing an
+        // automatic trigger. No timer fires in this fixture.
+        f.clock.advance(1)
+        try writeLocalCache(f, fiveHourUsed: 30, fetchedAt: f.clock.read(), resetAt: reset,
+                            account: "00000000-0000-4000-8000-000000000002")
+        f.store.rereadPassiveSources()
+        XCTAssertTrue(f.store.isRetiringCLI)
+        try await wait { !f.store.isRetiringCLI }
+        XCTAssertEqual(f.store.source, .localCache)
+        XCTAssertEqual(f.store.automaticReadState, .recentReport)
+        XCTAssertTrue(f.store.canReadOnceWithCLI)
+        XCTAssertEqual(f.factoryCalls.read(), 1)
+    }
+
     func testSupersededSameAccountAndTornWritesKeepTheLastAcceptedReport() async throws {
         let reads = ControlledLocalReads()
         let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
