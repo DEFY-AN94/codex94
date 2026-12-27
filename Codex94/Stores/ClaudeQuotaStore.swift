@@ -642,6 +642,12 @@ final class ClaudeQuotaStore: ObservableObject {
         }
     }
 
+    // Losing a known account also ends continuity for any backup or CLI
+    // result accepted before the next account is observed.
+    private func requiresIdentityReset(for accountID: UUID) -> Bool {
+        localIdentityInterrupted || localAccountID.map { $0 != accountID } == true
+    }
+
     /// Discard superseded percentages, but keep evidence of an identity
     /// boundary even if the next read races an incomplete file rewrite.
     private func observeSupersededIdentity(_ reading: ClaudeLocalUsageCacheReading) {
@@ -650,11 +656,10 @@ final class ClaudeQuotaStore: ObservableObject {
         case .unchanged, .unparsable:
             return
         case .report(_, let accountID):
-            guard let previous = localAccountID else {
+            guard requiresIdentityReset(for: accountID) else {
                 localAccountID = accountID
                 return
             }
-            guard previous != accountID else { return }
             invalidateLocalIdentity()
             localStamp = nil
             localTimeRecheckAt = nil
@@ -703,7 +708,7 @@ final class ClaudeQuotaStore: ObservableObject {
             localStamp = reading.stamp
             // Identity is useful even when the usage timestamp needs rechecking:
             // a future-dated B record must never leave A's reports eligible.
-            if localIdentityInterrupted || localAccountID.map({ $0 != accountID }) == true {
+            if requiresIdentityReset(for: accountID) {
                 invalidateLocalIdentity()
                 logger.info("source=localCache account=changed")
             }

@@ -119,6 +119,85 @@ final class ClaudeQuotaStoreTests: XCTestCase {
         XCTAssertNil(f.store.nextAutomaticRefreshAt)
     }
 
+    func testInterruptedIdentityRequiresFreshStatuslineConfirmationEvenIfReplacementIsSuperseded() throws {
+        for overlapped in [false, true] {
+            let reads = ControlledLocalReads()
+            let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+            let date = f.clock.read()
+            let reset = date.addingTimeInterval(3_600)
+            try writeLocalCache(f, fiveHourUsed: 10, fetchedAt: date, resetAt: reset)
+            try f.cache.capture(passivePayload(session: 1, used: 20), at: date)
+            f.store.start()
+            reads.finish()
+            XCTAssertEqual(f.store.source, .localCache)
+            try FileManager.default.removeItem(at: f.localCacheURL)
+            f.store.rereadPassiveSources()
+            reads.finish()
+            f.store.adoptPendingPassiveReport(expectedConfirmationID: try XCTUnwrap(f.store.pendingPassiveConfirmationID))
+            XCTAssertEqual(f.store.source, .statusline)
+
+            // B is readable after the gap. A second inspection catches an
+            // unfinished rewrite either before or after B is delivered.
+            try writeLocalCache(f, fiveHourUsed: 50, fetchedAt: date, resetAt: reset,
+                                account: "00000000-0000-4000-8000-000000000002")
+            f.store.rereadPassiveSources()
+            if !overlapped { reads.finish() }
+            try writeLocalCacheBytes(f, "{")
+            f.store.rereadPassiveSources()
+            if overlapped {
+                reads.finish()
+                XCTAssertNil(f.store.snapshot)
+                XCTAssertNil(f.store.source)
+            }
+            reads.finish()
+            XCTAssertEqual(f.store.localCacheState, .invalid)
+            if overlapped {
+                XCTAssertNil(f.store.snapshot)
+                XCTAssertNil(f.store.source)
+            } else {
+                XCTAssertEqual(f.store.source, .localCache)
+                XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.fiveHour)?.remainingPercent, 50)
+            }
+            XCTAssertTrue(f.store.passiveReportNeedsConfirmation, "overlapped = \(overlapped)")
+            XCTAssertEqual(f.factoryCalls.read(), 0)
+        }
+    }
+
+    func testInterruptedIdentityRejectsLateOneShotWhenReplacementIsSuperseded() async throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        let reset = date.addingTimeInterval(3_600)
+        try writeLocalCache(f, fiveHourUsed: 10, fetchedAt: date, resetAt: reset)
+        f.store.start()
+        reads.finish()
+        try FileManager.default.removeItem(at: f.localCacheURL)
+        f.store.rereadPassiveSources()
+        reads.finish()
+        XCTAssertNil(f.store.source)
+        f.store.readOnceWithCLI()
+        reads.finish()
+        try await wait { await f.fetcher.count() == 1 }
+
+        // The request started while the account was unknown. Observing
+        // B must retire it even if the queued reread cannot decode B.
+        try writeLocalCache(f, fiveHourUsed: 50, fetchedAt: date, resetAt: reset,
+                            account: "00000000-0000-4000-8000-000000000002")
+        f.store.rereadPassiveSources()
+        try writeLocalCacheBytes(f, "{")
+        f.store.rereadPassiveSources()
+        reads.finish()
+        XCTAssertTrue(f.store.isRetiringCLI)
+        reads.finish()
+        f.clock.advance(1)
+        await f.fetcher.complete(.success(report(at: f.clock.read(), used: 99)))
+        try await wait { !f.store.isRefreshing && !f.store.isRetiringCLI }
+        XCTAssertNil(f.store.snapshot)
+        XCTAssertNil(f.store.source)
+        XCTAssertNil(f.store.lastCLIReadAt)
+        XCTAssertEqual(f.factoryCalls.read(), 1)
+    }
+
     func testSupersededLogoutOrAccountChangeStillRetiresThePreviousCLI() async throws {
         for change in ["logout", "missing", "replacement"] {
             let reads = ControlledLocalReads()

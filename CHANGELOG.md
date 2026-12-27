@@ -25,7 +25,9 @@ Candidate `4.3.2 (36)`. The published download remains 4.3.1 (35).
 - Read and decode Claude Code's local usage file off the main actor. A burst
   of requests shares one pending reread. Results from a stopped service are
   discarded, and the store reconciles local account changes before accepting
-  CLI results. A superseded read still invalidates previous-account data.
+  CLI results. After a cache disappears, observing the next account
+  invalidates earlier statusline reports and pending CLI reads even if
+  a queued reread catches an incomplete file rewrite.
   Wake and clock changes expire visible windows while the file is being read.
   Changing automatic CLI preferences preserves forced time checks and cancels
   queued one-time actions.
