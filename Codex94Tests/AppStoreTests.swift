@@ -5,6 +5,54 @@ import XCTest
 
 @MainActor
 final class AppStoreTests: XCTestCase {
+    func testPaceRequiresLiveDataAndCannotCrossAccountFailureOrDisable() async throws {
+        let start = Date().addingTimeInterval(-2_400)
+        let first = AccountSummary(type: "chatgpt", email: "first@example.com", planType: "pro")
+        let second = AccountSummary(type: "chatgpt", email: "second@example.com", planType: "pro")
+        func value(_ index: Int, account: AccountSummary?, issue: ConnectionIssue? = nil) -> QuotaSnapshot {
+            makeSnapshot(defaultLimitID: "default", defaultUsed: 60 + 5 * index, sparkUsed: nil,
+                         fetchedAt: start.addingTimeInterval(300 * Double(index)),
+                         defaultResetsAt: start.addingTimeInterval(index.isMultiple(of: 2) ? 9_999 : 10_000),
+                         account: account, accountReadIssue: issue)
+        }
+        let steps: [(outcome: FetchOutcome, samples: Int)] = [
+            (.success(value(1, account: first)), 1),
+            (.success(value(2, account: first)), 2),
+            (.success(value(3, account: first)), 3),
+            (.success(value(4, account: second)), 1),
+            (.success(value(5, account: nil)), 0),
+            (.success(value(6, account: second)), 1),
+            (.success(value(7, account: nil, issue: .requestTimedOut)), 0),
+            (.success(value(8, account: second)), 1),
+            (.failure(.notLoggedIn), 0)
+        ]
+        let fetcher = GatedRecordingFetcher(outcomes: steps.map { $0.outcome })
+        let fixture = try makeStoreFixture(fetcher: fetcher, selection: .automatic,
+                                           cachedSnapshot: value(0, account: first))
+        let store = fixture.store
+        defer { store.shutdown() }
+        fixture.preferences.identityMode = .quotaAndAccount
+        XCTAssertTrue(store.quotaTrends(for: store.viewedBucket).isEmpty)
+        for (index, step) in steps.enumerated() {
+            store.refresh(trigger: .manual)
+            try await waitForRequestCount(index + 1, fetcher: fetcher)
+            await fetcher.releaseOne()
+            try await waitForRefreshToFinish(store)
+            let trend = store.quotaTrends(for: store.viewedBucket)[.weekly]
+            XCTAssertEqual(trend?.samples.count ?? 0, step.samples, "Step \(index + 1)")
+            if case let .success(report) = step.outcome {
+                let reset = try XCTUnwrap(report.defaultBucket?.window(.weekly)?.resetsAt)
+                XCTAssertEqual(store.scheduledResetRefreshDate, reset.addingTimeInterval(RefreshPolicy.quotaResetDelay))
+                if let trend { XCTAssertEqual(trend.reset, reset) }
+            }
+            if index == 2 {
+                XCTAssertNotNil(trend?.estimate(at: start.addingTimeInterval(900)))
+            }
+        }
+        store.setMonitoringEnabled(false, for: .codex)
+        XCTAssertTrue(store.quotaTrends(for: store.viewedBucket).isEmpty)
+    }
+
     func testTransientFailureRetriesThreeTimesAndCoalescedManualKeepsRemainingBudget() async throws {
         let sleeper = ControlledRetrySleeper()
         let fetcher = GatedRecordingFetcher(outcomes: Array(repeating: .failure(.requestTimedOut), count: 4))

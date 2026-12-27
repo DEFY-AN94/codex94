@@ -8,6 +8,51 @@ unpublished `4.0.2 (23)` work carried into 4.1.0.
 Test results and final package acceptance are separate evidence; this document
 defines component responsibilities, not a substitute for those records.
 
+## 4.3.2 candidate — observation and presentation
+
+- `ClaudeLocalReadQueue` coalesces demand on the main actor. Production
+  schedules the bounded Claude Code usage-cache read and decoding at utility
+  priority. The queue holds one live ticket and one pending purpose. A
+  pending purpose supersedes the previous percentages. Observed account
+  changes, logout and loss of a known file still invalidate old data. A
+  partial rewrite alone leaves the last accepted report eligible. A CLI
+  preference change revokes queued clicks and keeps forced time rechecks.
+  Stop invalidates the ticket. Restart waits for local inspection before
+  displaying any retained report. CLI completion also waits for the local
+  decision. Wake and clock changes apply expiry to the visible report
+  immediately without selecting a new source or delivering notifications.
+  Synthetic tests inject a scheduler.
+- The popover and Connection share the first two Codex permission choices.
+  Opening Services or browsing the Dashboard leaves the choice unset.
+  Overview and Token usage link to Connection until the user chooses.
+- `ClaudeResetSchedule` tracks attempts separately from corresponding
+  fresh windows. `ClaudeQuotaStore` owns polling and all CLI decisions.
+  `MenuBarQuotaPicker` and `QuotaPopoverLayout` own selection UI and sizing.
+  Neither starts a refresh. The preview uses the App language explicitly
+  across the sheet boundary and keeps generated command content literal.
+- Each store owns `QuotaPaceHistory`. Up to 32 current buckets keep a
+  series per window, with one latest sample per minute over at most one hour.
+  A known future reset is required. When matching reports to a trend,
+  allow up to one second on either side of its first reported reset.
+  This reference stays fixed as samples roll off. A report at or after
+  either the original or the preceding reset starts a new series. Lookup,
+  expiry and forecasting use the latest exact reset. Neither store changes
+  the reset in the snapshot, notification policy or refresh schedule.
+  A larger shift, changed plan or duration, detected stream or account
+  change, correction, refill, backwards timestamp or gap over 35 minutes
+  starts a new baseline. A repeated report adds no weight.
+  No new persistent state is involved. A source without identity cannot
+  establish account continuity.
+- `QuotaPaceView` uses the original report time. A trend needs a span of
+  at least one minute. Its latest sample must be less than ten minutes old.
+  A projection needs at least three observations over ten minutes or more,
+  two decreases, at least one percentage point consumed and quota left.
+  Rate is the drop divided by elapsed hours. Project from the last sample,
+  suppress elapsed estimates and treat a tie as reaching reset. An hourly
+  rate of 6 percentage points with 12% left implies about two hours at that
+  pace. Cached values never display a forecast. Charts have no timers,
+  storage, network access or influence on notifications and scheduling.
+
 ## 4.3.1 release: installation location and input hardening
 
 Version `4.3.1 (35)` adds the following ownership rules on top of
@@ -448,9 +493,10 @@ report is shown and whether it still counts as current.
   replace it only when its `reportedAt` is strictly newer; equal times keep the
   primary. Exactly one report is shown, so percentages from different sources
   are never averaged or merged.
-- `maximumAge(for:)` is 60 minutes for the cache (Claude Code's own last-known
-  rule), the existing 10-minute baseline for statusline, and
-  `max(10 min, refresh interval + 60 s)` for CLI.
+- In 4.1.0, `maximumAge(for:)` was 60 minutes for the cache, ten minutes
+  for statusline and `max(10 min, refresh interval + 60 s)` for CLI.
+  Since 4.3.0 all three sources require an age in `[0, 600)` seconds.
+  Increasing the refresh interval does not extend this boundary.
 - `isCurrent` also requires a non-empty snapshot. Windows whose reset time
   passed disappear and are never shown as 100% remaining. Past the age limit
   the UI shows the amber cached marker and the data time but keeps the numbers.

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ClaudeStatuslineSetupView: View {
     @ObservedObject var store: ClaudeQuotaStore
+    let language: LanguagePreference
     /// The single source of truth for the preview sheet. The sheet is presented
     /// from this value and receives it as its content, so it cannot open empty.
     @State private var preview: ClaudeStatuslineInstallPreview?
@@ -100,7 +101,7 @@ struct ClaudeStatuslineSetupView: View {
             }
         }
         .sheet(item: $preview) { presented in
-            ClaudeStatuslinePreviewView(preview: presented) {
+            ClaudeStatuslinePreviewView(preview: presented, language: language) {
                 clearFeedback()
                 defer { preview = nil; store.refreshSetupState() }
                 do {
@@ -112,6 +113,7 @@ struct ClaudeStatuslineSetupView: View {
             } cancel: {
                 preview = nil
             }
+            .environment(\.locale, language.locale)
         }
         .confirmationDialog(
             confirmation?.titleKey ?? "claude.setup.removeConfirm",
@@ -242,16 +244,30 @@ struct ClaudePassiveReportAdoptionView: View {
 
 struct ClaudeStatuslinePreviewView: View {
     let preview: ClaudeStatuslineInstallPreview
+    let language: LanguagePreference
     let install: () -> Void
     let cancel: () -> Void
 
+    // A separate sheet can inherit the macOS language even when the Dashboard
+    // overrides its locale. Resolve the confirmation text in the App's bundle.
+    private func localized(_ key: String) -> String {
+        StatusAccessibilityString.localized(key, language: language, bundle: .main)
+    }
+
+    var title: String { localized("claude.setup.previewTitle") }
+    var cancelTitle: String { localized("claude.setup.cancel") }
+    var installTitle: String { localized("claude.setup.install") }
+    var summary: String {
+        localized(preview.preservesExistingStatusline ? "claude.setup.preservesExisting" : "claude.setup.noExisting")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("claude.setup.previewTitle").font(.title2.weight(.semibold))
-            Text("claude.setup.previewHelp")
+            Text(verbatim: title).font(.title2.weight(.semibold))
+            Text(verbatim: localized("claude.setup.previewHelp"))
                 .font(.callout).foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 5) {
-                Text("claude.setup.settingsFile").font(.caption.weight(.medium))
+                Text(verbatim: localized("claude.setup.settingsFile")).font(.caption.weight(.medium))
                 Text(verbatim: preview.settingsURL.path)
                     .font(.system(size: 11, design: .monospaced))
                     .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
@@ -260,13 +276,13 @@ struct ClaudeStatuslinePreviewView: View {
                 commandBlock("claude.setup.existingCommand", command: command)
             }
             commandBlock("claude.setup.bridgeCommand", command: preview.bridgeCommand)
-            Text(preview.preservesExistingStatusline ? "claude.setup.preservesExisting" : "claude.setup.noExisting")
+            Text(verbatim: summary)
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button("claude.setup.cancel", action: cancel).keyboardShortcut(.cancelAction)
-                Button("claude.setup.install", action: install)
+                Button(cancelTitle, action: cancel).keyboardShortcut(.cancelAction)
+                Button(installTitle, action: install)
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("claude-setup-confirm-install")
             }
@@ -276,9 +292,9 @@ struct ClaudeStatuslinePreviewView: View {
         .accessibilityIdentifier("claude-setup-preview-sheet")
     }
 
-    private func commandBlock(_ title: LocalizedStringKey, command: String) -> some View {
+    private func commandBlock(_ title: String, command: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.caption.weight(.medium))
+            Text(verbatim: localized(title)).font(.caption.weight(.medium))
             ScrollView {
                 Text(verbatim: command)
                     .font(.system(size: 11, design: .monospaced))

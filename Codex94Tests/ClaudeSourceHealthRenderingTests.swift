@@ -8,6 +8,20 @@ final class ClaudeSourceHealthRenderingTests: XCTestCase {
     private let reportDate = Date(timeIntervalSince1970: 2_000_000_000)
     private let utc = TimeZone(secondsFromGMT: 0)!
 
+    func testAbsentOptionalConnectionDoesNotReportASecondDiagnosticProblem() {
+        func view(_ setup: ClaudeStatuslineSetupState, _ health: ClaudeBridgeHealthState) -> ClaudeSourceHealthView {
+            content(.project(isEnabled: true, acceptedReport: report(), at: reportDate,
+                             statuslineSetupState: setup, bridgeHealth: health), now: reportDate)
+        }
+        let absent = view(.notInstalled, .unavailable)
+        XCTAssertEqual(absent.statuslineKey, "claude.health.statusline.notInstalled")
+        XCTAssertNil(absent.bridgeActivityKey)
+        XCTAssertEqual(view(.installed, .unavailable).bridgeActivityKey, "claude.health.bridge.unavailable")
+        XCTAssertEqual(view(.conflict, .unavailable).bridgeActivityKey, "claude.health.bridge.unavailable")
+        XCTAssertEqual(view(.installed, .waiting).bridgeActivityKey, "claude.health.bridge.waiting")
+        XCTAssertEqual(view(.notInstalled, .unreadable).bridgeActivityKey, "claude.health.bridge.unreadable")
+    }
+
     func testCurrentReportPresentationKeepsIndependentSourceAndAttemptProblems() throws {
         let now = reportDate.addingTimeInterval(60)
         let presentation = ClaudeSourceHealthPresentation.project(

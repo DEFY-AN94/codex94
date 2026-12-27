@@ -22,6 +22,12 @@ final class AppStore: ObservableObject {
     let hotKeyController: GlobalHotKeyController
     let notificationController: NotificationController
     private var notificationPolicy = QuotaNotificationPolicy()
+    private var paceHistory = QuotaPaceHistory()
+
+    func quotaTrends(for bucket: QuotaBucketSnapshot?) -> [QuotaWindowKind: QuotaTrend] {
+        guard preferences.codexMonitoringEnabled, connectionState == .connected else { return [:] }
+        return paceHistory.trends(for: bucket)
+    }
 
     private let locator: CodexExecutableLocator
     private let fetcher: any QuotaFetching
@@ -378,6 +384,7 @@ final class AppStore: ObservableObject {
 
     func handleSystemClockChange(now: Date = Date()) {
         guard !isShuttingDown else { return }
+        paceHistory.reset()
         if preferences.claudeMonitoringEnabled { claudeStore.handleSystemClockChange(now: now) }
         // Relative sleeps keep their existing budget. The old wall-clock
         // estimates are no longer reliable; publish a date when next armed.
@@ -390,6 +397,7 @@ final class AppStore: ObservableObject {
     func shutdown() {
         guard !isShuttingDown else { return }
         isShuttingDown = true
+        paceHistory.reset()
         pendingRefreshTrigger = nil
         cancelAutomaticRetry()
 
@@ -509,6 +517,7 @@ final class AppStore: ObservableObject {
 
     private func invalidateConnectionContext() {
         connectionGeneration += 1
+        paceHistory.reset()
         cancelAutomaticRetry()
         accountIdentityIsUnverified = false
         usageStore.reset()
@@ -565,6 +574,10 @@ final class AppStore: ObservableObject {
             usageStore.reset()
         }
         accountIdentityIsUnverified = accountIsUnverified
+        if accountChanged || identityAvailabilityChanged || accountIsUnverified || locatedCodex != located {
+            paceHistory.reset()
+        }
+        if !accountIsUnverified { paceHistory.observe(visibleSnapshot) }
         snapshot = visibleSnapshot
         hasFetchedLiveSnapshot = true
         locatedCodex = located
@@ -598,6 +611,7 @@ final class AppStore: ObservableObject {
     }
 
     private func applyFailure(_ issue: ConnectionIssue) {
+        paceHistory.reset()
         if issue == .notLoggedIn { usageStore.reset() }
         lastIssue = issue
         if let lastSuccess = snapshot?.fetchedAt {

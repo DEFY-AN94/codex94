@@ -114,8 +114,8 @@ extension ConnectionIssue {
         case .initializationTimedOut, .requestTimedOut, .totalTimedOut: "error.timeout"
         case .notLoggedIn: "error.notLoggedIn"
         case .quotaUnavailable: "error.quotaUnavailable"
-        case .serverExited, .malformedResponse, .responseTooLarge,
-             .serverError, .missingResult, .cacheFailure, .unknown:
+        case .malformedResponse, .missingResult: "error.quotaFormat"
+        case .serverExited, .responseTooLarge, .serverError, .cacheFailure, .unknown:
             "error.connectionFailed"
         }
     }

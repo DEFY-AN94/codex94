@@ -33,6 +33,28 @@ acceptance visible in the PR. Never mark Ready merely because CI is green unless
 the maintainer explicitly authorizes a different order, as recorded for the
 4.2.0 candidate below.
 
+## 4.3.2 candidate — Unreleased
+
+`4.3.2 (36)` starts at main `4924ad116700fd5b1f3c92bb9f1af942a108082c`.
+[PR #82](https://github.com/DEFY-AN94/codex94/pull/82) tracks the PR head,
+tested merge and tree, Xcode release gate, five synthetic UI scenarios,
+CodeQL, reviewed images and candidate package hashes. See the
+[change list](../CHANGELOG.md#432---unreleased) and the
+[maintainer's checklist](4.3.2-ACCEPTANCE.md).
+
+The maintainer authorized work through Ready, stopping before merge, and
+reserved hands-on software testing for later. This candidate may therefore
+be marked Ready after review and cloud checks while both manual gates remain
+pending. No merge, tag, Draft Release, installation, replacement, Open Anyway
+action or publication is authorized. No date is set. Keep 4.3.1 as the
+published stable version. The candidate uses the existing packaging and
+trust model. A PR build does not carry the main-only attestation.
+
+If a regression appears, quit every copy and return to a verified 4.3.1
+at the same path. No settings or cache migration is required. Validate
+the saved connection path before changing installation locations. A new
+App source, resource or build change requires fresh candidate acceptance.
+
 <a id="431-candidate-scope--unreleased"></a>
 
 ## 4.3.1 candidate acceptance and release scope — 2026-11-18

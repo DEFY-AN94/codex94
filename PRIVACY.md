@@ -6,6 +6,22 @@ stable version is [`v4.3.1 (35)`](https://github.com/DEFY-AN94/codex94/releases/
 released on 2026-11-18 (Australia/Melbourne). It includes the user-triggered
 public GitHub release check described below, without automatic installation.
 
+## 4.3.2 candidate — quota trends
+
+The optional services use existing observations for an in-memory chart and
+a rough forecast. Each series holds at most 61 timestamps and remaining
+percentages from the last hour of observations, keyed by the existing
+quota bucket, reported plan and window. A session ends when the App quits. Disabling
+monitoring clears that service's series. No history is added to disk,
+diagnostic copies, notifications or requests. The existing quota cache is
+unchanged.
+
+An observable account or plan change starts a new series. Quota-only mode and
+reports without verified identity cannot detect every account change.
+If switching accounts, turn the affected service off and back on to clear
+its samples. Local report reads use the same bounded files on a background
+task. The change adds no data source, authorization, entitlement or tracking.
+
 ## 4.3.1: installation location and local-file reads
 
 Version `4.3.1 (35)` stores no new data and sends none. It adds no file,
@@ -214,8 +230,9 @@ Logs record fixed source/result words only. Codex94 never writes this file
 itself; updates belong to Claude Code, including any it writes after an optional
 CLI read or the explicit one-time CLI action above.
 
-A cache report counts as current for 60 minutes after Claude Code fetched it,
-matching Claude Code's own last-known rule. Older reports keep their numbers
+Version 4.1.0 used a 60-minute cache limit. Since 4.3.0, reports from all
+three sources must be less than ten minutes old and have a usable shared
+window to count as current. Older reports keep their numbers
 and data time with the amber cached marker. Windows whose reset time has passed
 disappear and are never shown as 100% remaining. The statusline bridge report
 replaces the cache only when its observation time is strictly newer, or when

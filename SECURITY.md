@@ -1,5 +1,19 @@
 # Security
 
+## 4.3.2 candidate — local reads and display
+
+The background reader retains the existing file checks, byte limits and
+decoder. Its result must match an active request before the main actor can
+apply it. A superseded read cannot start a CLI session. The store still owns
+CLI admission and process retirement. Preview localization does not rewrite
+the generated command or change installation, confirmation or removal rules.
+
+Only presentation consumes session trends. A prediction cannot authorize
+a refresh, defer a reset, send a notification, prove identity or make a
+stale observation recent. No new file, cache field, credential access,
+network destination, entitlement or permission is introduced. The CI
+artifact actions remain pinned to full commits with unchanged permissions.
+
 ## 4.3.1: installation location and input hardening
 
 Version `4.3.1 (35)` narrows existing inputs on top of `4.3.0 (34)`. It adds
