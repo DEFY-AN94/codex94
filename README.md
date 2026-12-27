@@ -35,6 +35,8 @@ Opening these pages leaves both Codex permissions and the Claude CLI switch unch
 Overview charts recent quota readings. Both Overview and the popover can estimate whether quota will last until reset.
 The estimate needs at least three readings spanning ten minutes and two decreases totaling at least one percentage point.
 The estimate disappears when the latest report is ten minutes old. A change in the reported plan starts a new trend.
+Within a cycle, the trend tolerates a one-second shift in either direction from the first reported reset time.
+The estimate uses the latest reset time.
 These changes are unreleased.
 [Candidate acceptance checklist (Chinese)](docs/4.3.2-ACCEPTANCE.md)
 

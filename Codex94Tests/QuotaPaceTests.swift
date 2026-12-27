@@ -19,6 +19,93 @@ final class QuotaPaceTests: XCTestCase {
         return history.trends(for: bucket)[kind]
     }
 
+    func testWeeklyTrendKeepsBothReadingsWhenResetMovesBackOneSecond() throws {
+        func report(_ seconds: TimeInterval, reset: TimeInterval, minutes: Int = 10_080) -> QuotaBucketSnapshot {
+            let window = QuotaWindowSnapshot(kind: .weekly, usedPercent: 20, windowMinutes: minutes,
+                                             resetsAt: base.addingTimeInterval(reset))
+            let bucket = QuotaBucketSnapshot(limitID: "main", limitName: nil, planType: "pro", windows: [window])
+            history.observe(.init(buckets: [bucket], defaultLimitID: bucket.limitID,
+                                  fetchedAt: base.addingTimeInterval(seconds), account: nil, codex: nil))
+            return bucket
+        }
+        let first = report(0, reset: 18_000)
+        let second = report(111, reset: 17_999)
+        let trend = try XCTUnwrap(history.trends(for: second)[.weekly])
+        XCTAssertEqual(trend.span, 111)
+        XCTAssertTrue(trend.isVisible(at: base.addingTimeInterval(111)))
+        XCTAssertNil(trend.estimate(at: base.addingTimeInterval(111)))
+        XCTAssertEqual(trend.reset, second.window(.weekly)?.resetsAt)
+        XCTAssertFalse(trend.isVisible(at: trend.reset))
+        XCTAssertTrue(history.trends(for: first).isEmpty, "An obsolete window must not match the new report")
+
+        let resized = report(222, reset: 18_000, minutes: 10_079)
+        XCTAssertEqual(history.trends(for: resized)[.weekly]?.samples.count, 1)
+    }
+
+    func testResetJitterPreservesForecastAndUsesTheLatestDeadline() throws {
+        let now = base.addingTimeInterval(600)
+        for provider in QuotaProviderID.allCases {
+            history.reset()
+            try observe(0, 70, reset: 900, provider: provider)
+            try observe(300, 80, reset: 899, provider: provider)
+            let trend = try XCTUnwrap(observe(600, 90, reset: 900, provider: provider))
+            XCTAssertEqual(trend.samples.count, 3)
+            let tie = try XCTUnwrap(trend.estimate(at: now))
+            XCTAssertEqual(tie.pointsPerHour, 120)
+            XCTAssertNil(tie.exhaustion)
+
+            // A revised reset on an otherwise identical report changes the
+            // forecast boundary without adding a fourth observation.
+            let later = try XCTUnwrap(observe(600, 90, reset: 901, provider: provider))
+            XCTAssertEqual(later.samples.count, 3)
+            XCTAssertEqual(later.estimate(at: now)?.exhaustion, base.addingTimeInterval(900))
+            XCTAssertTrue(later.isVisible(at: base.addingTimeInterval(900)))
+            XCTAssertFalse(later.isVisible(at: base.addingTimeInterval(901)))
+        }
+    }
+
+    func testResetToleranceCannotAccumulateOrCrossAnElapsedReset() throws {
+        for step: TimeInterval in [-1, 1] {
+            history.reset()
+            try observe(0, 10, reset: 900)
+            XCTAssertEqual(try observe(120, 11, reset: 900 + step)?.samples.count, 2)
+            XCTAssertEqual(try observe(240, 12, reset: 900 + 2 * step)?.samples.count, 1)
+        }
+        history.reset()
+        try observe(0, 10, reset: 900)
+        try observe(300, 11, reset: 899)
+        XCTAssertEqual(try observe(899, 12, reset: 900)?.samples.count, 1)
+        XCTAssertEqual(try observe(900, 13, reset: 901)?.samples.count, 1)
+        XCTAssertNil(try observe(901, 14, reset: 901))
+
+        // Moving a reset later must not let a new reading cross the
+        // original boundary, even if the last reset is still in the future.
+        history.reset()
+        try observe(0, 10, reset: 900)
+        try observe(300, 11, reset: 901)
+        XCTAssertEqual(try observe(900, 12, reset: 901)?.samples.count, 1)
+    }
+
+    func testRefillReanchorsTheResetAndDoesNotCarryOldSamples() throws {
+        try observe(0, 40, reset: 900)
+        try observe(120, 41, reset: 901)
+        XCTAssertEqual(try observe(240, 10, reset: 901)?.samples.count, 1)
+        let next = try XCTUnwrap(observe(360, 11, reset: 902))
+        XCTAssertEqual(next.samples.map(\.remaining), [90, 89])
+    }
+
+    func testReplacingOrPruningSamplesDoesNotMoveTheResetAnchor() throws {
+        try observe(0, 10)
+        XCTAssertEqual(try observe(30, 11, reset: 18_001)?.samples.count, 1)
+        for minute in 1...61 {
+            try observe(Double(minute * 60), 12, reset: 18_001)
+        }
+        let rolled = try XCTUnwrap(observe(3_720, 13, reset: 18_001))
+        XCTAssertEqual(rolled.samples.count, 61)
+        XCTAssertEqual(rolled.span, 3_600)
+        XCTAssertEqual(try observe(3_780, 14, reset: 18_002)?.samples.count, 1)
+    }
+
     func testChangingOrLosingPlanDoesNotCountAsConsumptionInTheSameCycle() throws {
         try observe(0, 10, plan: "plus")
         XCTAssertEqual(try observe(300, 12, plan: "plus")?.samples.count, 2)

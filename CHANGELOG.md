@@ -35,6 +35,9 @@ Candidate `4.3.2 (36)`. The published download remains 4.3.1 (35).
   usage guide users there until a choice is made, including after Claude setup.
 - Start a new trend when the reported plan changes. Count an exact one-point
   drop even when fractional usage rounds just below that threshold.
+- Keep quota trends and forecasts when the reset time differs from the
+  first reported reset by up to one second. Forecasts and expiry use
+  the latest reported reset. Reset scheduling and notifications are unchanged.
 
 ### Added
 

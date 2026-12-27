@@ -4,6 +4,7 @@ import Foundation
 /// No account, credentials, raw reports or model names are copied into the samples.
 struct QuotaTrend: Equatable, Sendable {
     private static let maximumSampleAge: TimeInterval = 10 * 60
+    private static let resetTolerance: TimeInterval = 1
 
     struct Sample: Equatable, Sendable, Identifiable {
         let date: Date
@@ -17,21 +18,34 @@ struct QuotaTrend: Equatable, Sendable {
         let exhaustion: Date?
     }
 
-    let reset: Date
+    // Compare with the first reset of the series so successive one-second
+    // shifts cannot accumulate. Expiry and forecasts use the latest report.
+    private var resetAnchor: Date
+    private(set) var reset: Date
     let windowMinutes: Int?
     private(set) var samples: [Sample] = []
+
+    init(reset: Date, windowMinutes: Int?) {
+        resetAnchor = reset
+        self.reset = reset
+        self.windowMinutes = windowMinutes
+    }
 
     var span: TimeInterval {
         guard let first = samples.first, let last = samples.last else { return 0 }
         return last.date.timeIntervalSince(first.date)
     }
 
-    fileprivate mutating func append(_ sample: Sample) {
+    fileprivate mutating func append(_ sample: Sample, reset newReset: Date) {
+        let sameCycle = sample.date < min(resetAnchor, reset)
+            && abs(newReset.timeIntervalSince(resetAnchor)) <= Self.resetTolerance
+        reset = newReset
         if let previous = samples.last {
-            if previous == sample { return }
+            if sameCycle && previous == sample { return }
             // A correction, refill, clock rollback or long gap starts a new baseline.
             let gap = sample.date.timeIntervalSince(previous.date)
-            if gap <= 0 || gap > 35 * 60 || sample.remaining > previous.remaining {
+            if !sameCycle || gap <= 0 || gap > 35 * 60 || sample.remaining > previous.remaining {
+                resetAnchor = newReset
                 samples.removeAll()
             } else if floor(sample.date.timeIntervalSince1970 / 60) == floor(previous.date.timeIntervalSince1970 / 60) {
                 // Repeated manual refreshes cannot overweight a busy minute.
@@ -104,11 +118,10 @@ struct QuotaPaceHistory: Sendable {
                 guard let reset = window.resetsAt, reset.timeIntervalSince1970.isFinite, reset > date,
                       (0...100).contains(window.usedPercent) else { continue }
                 var trend = QuotaTrend(reset: reset, windowMinutes: window.windowMinutes)
-                if let previous = buckets[key]?[window.kind],
-                   previous.reset == reset, previous.windowMinutes == window.windowMinutes {
+                if let previous = buckets[key]?[window.kind], previous.windowMinutes == window.windowMinutes {
                     trend = previous
                 }
-                trend.append(.init(date: date, remaining: window.preciseRemainingPercent))
+                trend.append(.init(date: date, remaining: window.preciseRemainingPercent), reset: reset)
                 windows[window.kind] = trend
             }
             if !windows.isEmpty { next[key] = windows }
@@ -120,6 +133,7 @@ struct QuotaPaceHistory: Sendable {
         guard let bucket, let trends = buckets[BucketKey(bucket)] else { return [:] }
         return trends.filter { kind, trend in
             guard let window = bucket.window(kind) else { return false }
+            // Only the last observed window may display this series.
             return window.resetsAt == trend.reset && window.windowMinutes == trend.windowMinutes
                 && trend.samples.last?.remaining == window.preciseRemainingPercent
         }

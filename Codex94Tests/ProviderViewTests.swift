@@ -91,7 +91,7 @@ final class ProviderViewTests: XCTestCase {
         var trend: QuotaTrend?
         for index in 0...2 {
             let window = QuotaWindowSnapshot(kind: .weekly, usedPercent: 70 + 10 * index, windowMinutes: 10_080,
-                                             resetsAt: reportedAt.addingTimeInterval(5_000))
+                                             resetsAt: reportedAt.addingTimeInterval(index == 1 ? 4_999 : 5_000))
             let bucket = QuotaBucketSnapshot(limitID: "main", limitName: nil, planType: nil, windows: [window])
             history.observe(.init(buckets: [bucket], defaultLimitID: bucket.limitID,
                                   fetchedAt: reportedAt.addingTimeInterval(300 * Double(index)),

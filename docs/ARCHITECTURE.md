@@ -32,9 +32,15 @@ defines component responsibilities, not a substitute for those records.
   across the sheet boundary and keeps generated command content literal.
 - Each store owns `QuotaPaceHistory`. Up to 32 current buckets keep a
   series per window, with one latest sample per minute over at most one hour.
-  A known future reset is required. A changed plan, reset or duration, detected
-  stream or account change, correction, refill, backwards timestamp or gap
-  over 35 minutes starts a new baseline. A repeated report adds no weight.
+  A known future reset is required. When matching reports to a trend,
+  allow up to one second on either side of its first reported reset.
+  This reference stays fixed as samples roll off. A report at or after
+  either the original or the preceding reset starts a new series. Lookup,
+  expiry and forecasting use the latest exact reset. Neither store changes
+  the reset in the snapshot, notification policy or refresh schedule.
+  A larger shift, changed plan or duration, detected stream or account
+  change, correction, refill, backwards timestamp or gap over 35 minutes
+  starts a new baseline. A repeated report adds no weight.
   No new persistent state is involved. A source without identity cannot
   establish account continuity.
 - `QuotaPaceView` uses the original report time. A trend needs a span of
