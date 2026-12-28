@@ -33,22 +33,38 @@ acceptance visible in the PR. Never mark Ready merely because CI is green unless
 the maintainer explicitly authorizes a different order, as recorded for the
 4.2.0 candidate below.
 
-## 4.3.2 candidate — Unreleased
+<a id="432-candidate--unreleased"></a>
 
-`4.3.2 (36)` starts at main `4924ad116700fd5b1f3c92bb9f1af942a108082c`.
-[PR #82](https://github.com/DEFY-AN94/codex94/pull/82) tracks the PR head,
-tested merge and tree, Xcode release gate, five synthetic UI scenarios,
-CodeQL, reviewed images and candidate package hashes. See the
-[change list](../CHANGELOG.md#432---unreleased) and the
-[maintainer's checklist](4.3.2-ACCEPTANCE.md).
+## 4.3.2 candidate scope
 
-The maintainer authorized work through Ready, stopping before merge, and
-reserved hands-on software testing for later. This candidate may therefore
-be marked Ready after review and cloud checks while both manual gates remain
-pending. No merge, tag, Draft Release, installation, replacement, Open Anyway
-action or publication is authorized. No date is set. Keep 4.3.1 as the
-published stable version. The candidate uses the existing packaging and
-trust model. A PR build does not carry the main-only attestation.
+[PR #82](https://github.com/DEFY-AN94/codex94/pull/82) started from
+`4924ad116700fd5b1f3c92bb9f1af942a108082c`. Head
+`ffbd2a4c8d38ffe083342787cd9d19dcd1650782`, test merge
+`3671d23f3e583f0b5ad9ea1ab17212e4adbae733` and squash commit
+`7edf83c3ad327823509d7bcb5e30a3bb0f94049c` share tree
+`e25ade65262aba6407d70947a00cbeb30f31ca33`. The maintainer approved
+Ready before hands-on testing and subsequently authorized the merge.
+See the [change list](../CHANGELOG.md#432---2026-12-29) and
+[scope of local acceptance](4.3.2-ACCEPTANCE.md).
+
+The [candidate CI](https://github.com/DEFY-AN94/codex94/actions/runs/52117769517)
+passed the release gate and all five synthetic UI checks. The hosted suite
+ran 780 tests, with one existing key-window skip and zero failures.
+[CodeQL](https://github.com/DEFY-AN94/codex94/actions/runs/52117766597) passed
+for Actions, Python and Swift. The installed candidate from artifact
+`17980076315` matched its mounted App file for file. Its executable SHA-256 was
+`017a5029a3aebb508d260dcf9ffafa806be7440ccadf370c55ff7a812e15bcc9`.
+The live Codex weekly trend passed the scoped local check. The installed
+preview with mismatched languages, live popover forecast and a fresh Claude
+forecast remain outside that check. The previous connection was preserved.
+
+The planned release date for `4.3.2 (36)` is 2026-12-29 (Australia/Melbourne).
+The date change is documentation only. Keep public downloads on 4.3.1 until
+publication. The maintainer authorized the annotated tag and Latest Release.
+For this version, the existing installation may stand if the verified final
+DMG has valid provenance and its App matches the accepted installation file
+for file. Stop for review if it differs. First-launch Gatekeeper behavior
+remains unverified. No system security changes are authorized.
 
 If a regression appears, quit every copy and return to a verified 4.3.1
 at the same path. No settings or cache migration is required. Validate

@@ -37,7 +37,8 @@ The estimate needs at least three readings spanning ten minutes and two decrease
 The estimate disappears when the latest report is ten minutes old. A change in the reported plan starts a new trend.
 Within a cycle, the trend tolerates a one-second shift in either direction from the first reported reset time.
 The estimate uses the latest reset time.
-These changes are unreleased.
+The [4.3.2 changes](CHANGELOG.md#432---2026-12-29) are scheduled for 2026-12-29 (Australia/Melbourne).
+Stable downloads still point to 4.3.1 until publication.
 [Candidate acceptance checklist (Chinese)](docs/4.3.2-ACCEPTANCE.md)
 
 ## Screenshots
