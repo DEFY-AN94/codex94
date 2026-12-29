@@ -26,6 +26,11 @@ Candidate `4.3.3 (37)`. The published download remains 4.3.2 (36).
 - Distinguish unsupported positive Codex window durations from missing data.
   Keep known windows eligible without treating unknown ones as current quota.
 
+### Fixed
+
+- Keep the Fable switch in the Claude popover header. Showing a model row
+  with forecast hints visible no longer pushes the switch below the viewport.
+
 ### Engineering
 
 - Add an isolated [Windows command-line probe](windows/README.md) and a

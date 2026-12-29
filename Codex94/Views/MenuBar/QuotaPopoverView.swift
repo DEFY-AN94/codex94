@@ -376,17 +376,11 @@ struct ClaudePopoverQuotaSection: View {
                 store: store.claudeStore, language: store.preferences.language,
                 openSetup: openSetup, referenceDate: referenceDate,
                 accentOverrides: store.preferences.statusAccentOverrides, compact: true, style: .terminal,
-                modelLimitVisibility: .popover(showFable: store.preferences.claudePopoverShowsFable)
+                popoverFable: Binding(
+                    get: { store.preferences.claudePopoverShowsFable },
+                    set: { store.preferences.claudePopoverShowsFable = $0 }
+                )
             )
-            Toggle("claude.popoverShowsFable", isOn: Binding(
-                get: { store.preferences.claudePopoverShowsFable },
-                set: { store.preferences.claudePopoverShowsFable = $0 }
-            ))
-            .toggleStyle(.switch)
-            .controlSize(.mini)
-            .font(.caption)
-            .help(Text("claude.popoverShowsFable.help"))
-            .accessibilityIdentifier("claude-popover-shows-fable")
             Button("claude.health.viewDetails", action: openSetup)
                 .font(.caption)
                 .controlSize(.small)

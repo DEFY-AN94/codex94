@@ -45,7 +45,8 @@ little movement and old reports. The 15- and 30-minute refresh options explain
 when estimates can disappear. An unfamiliar quota window gets a compatibility
 hint without affecting supported values. Connection and Services distinguish
 check time from changes in shared quota. A local reread leaves the original
-Claude report time intact.
+Claude report time intact. The Fable switch stays in the Claude popover
+header as quota rows expand.
 
 After switching in the official client, use **I switched accounts…** in
 **Connection** for Codex or **Services** for Claude. Confirm to discard that

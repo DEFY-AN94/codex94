@@ -43,7 +43,7 @@ struct ClaudeQuotaCard: View {
     var accentOverrides = StatusAccentOverrides()
     var compact = false
     var style: ProviderQuotaDisplayStyle = .card
-    var modelLimitVisibility: ClaudeModelLimitVisibility = .all
+    var popoverFable: Binding<Bool>? = nil
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -67,7 +67,8 @@ struct ClaudeQuotaCard: View {
                 style: style,
                 localCacheState: store.localCacheState,
                 historicalReport: store.historicalReport,
-                modelLimitVisibility: modelLimitVisibility, trends: store.quotaTrends,
+                modelLimitVisibility: popoverFable.map { .popover(showFable: $0.wrappedValue) } ?? .all,
+                trends: store.quotaTrends, popoverFable: popoverFable,
                 awaitingAccountReport: store.awaitingAccountReport,
                 checkingLocalReports: store.isCheckingLocalReports, lastManualCheckAt: store.lastManualLocalCheckAt
             )
@@ -100,6 +101,7 @@ struct ClaudeQuotaCardContent: View {
     var historicalReport: ClaudeQuotaHistoryPresentation? = nil
     var modelLimitVisibility: ClaudeModelLimitVisibility = .all
     var trends: [QuotaWindowKind: QuotaTrend] = [:]
+    var popoverFable: Binding<Bool>? = nil
     var awaitingAccountReport = false
     var checkingLocalReports = false
     var lastManualCheckAt: Date? = nil
@@ -222,7 +224,7 @@ struct ClaudeQuotaCardContent: View {
             sourceTimeHelp: sourceTimeHelpKey.map { LocalizedStringKey($0) },
             historicalReport: displayedHistory,
             sourceAgeText: reportAgeText,
-            modelLimitVisibility: modelLimitVisibility, trends: trends
+            modelLimitVisibility: modelLimitVisibility, trends: trends, popoverFable: popoverFable
         )
     }
 
@@ -291,6 +293,7 @@ struct ProviderQuotaCardContent: View {
     var sourceAgeText: String? = nil
     var modelLimitVisibility: ClaudeModelLimitVisibility = .all
     var trends: [QuotaWindowKind: QuotaTrend] = [:]
+    var popoverFable: Binding<Bool>? = nil
 
     var displayedScopedLimits: [ProviderScopedLimit] {
         scopedLimits.filter { modelLimitVisibility.includes($0.id) }
@@ -318,6 +321,17 @@ struct ProviderQuotaCardContent: View {
                     }
                 }
                 Spacer(minLength: 8)
+                // Keep the switch above the rows it expands. Extra trend
+                // lines and model limits must not push it under the footer.
+                if isTerminal, provider == .claude, let popoverFable {
+                    Toggle("claude.popoverShowsFable", isOn: popoverFable)
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .font(.caption)
+                        .fixedSize()
+                        .help(Text("claude.popoverShowsFable.help"))
+                        .accessibilityIdentifier("claude-popover-shows-fable")
+                }
                 if badge != .none {
                     ConnectionBadgeView(badge: badge, color: palette.connectionBadgeColor(for: badge), size: 11)
                         .accessibilityHidden(true)

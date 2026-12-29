@@ -1409,8 +1409,14 @@ final class Codex94UITests: XCTestCase {
         for (index, enabled) in [true, false, true, false].enumerated() {
             let toggle = try uniqueIdentified("claude-popover-shows-fable", in: popover)
             try reveal(toggle, in: popover)
-            try require(toggle.isEnabled && toggle.isHittable,
-                        "The Fable option must be an interactive control inside the same popover")
+            // On macOS a scrolled-out switch can report isHittable at the
+            // same screen location as another control in the fixed footer.
+            let viewport = popover.scrollViews.firstMatch.frame.intersection(popover.frame)
+            let toggleFrame = toggle.frame
+            let firstQuota = identified(sharedPrefix + "fiveHour", in: popover)
+            try require(toggle.isEnabled && toggle.isHittable && !toggleFrame.isEmpty
+                        && viewport.contains(toggleFrame) && toggleFrame.maxY <= firstQuota.frame.minY,
+                        "The Fable switch must stay inside the Claude header above the expandable rows")
             try require(try ownedWindowNumber(popover) == originalWindowNumber,
                         "Each Fable click must target the original native popover window")
             toggle.click()

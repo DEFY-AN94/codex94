@@ -1317,20 +1317,21 @@ final class ProviderViewTests: XCTestCase {
     func testFableToggleRepeatedlyResizesTheSamePopoverInBothProviderAndReportStates() async throws {
         let directory = try temporaryDirectory()
         print("CODEX94_PROVIDER_RENDER_DIR=\(directory.path)")
-        for mixed in [false, true] {
+        for (mixed, dual) in [(false, false), (true, false), (true, true)] {
             for historical in [false, true] {
-                let name = "fable-toggle-\(mixed ? "mixed" : "claude-only")-\(historical ? "history" : "current")"
+                let layout = dual ? "four-rows" : (mixed ? "mixed" : "claude-only")
+                let name = "fable-toggle-\(layout)-\(historical ? "history" : "current")"
                 let state = directory.appendingPathComponent(name)
                 try FileManager.default.createDirectory(at: state, withIntermediateDirectories: true,
                                                        attributes: [.posixPermissions: 0o700])
                 let age: TimeInterval = historical ? 30_000 : 10
                 let now = reportedAt.addingTimeInterval(age)
-                let fixture = try makeFixture(directory: state, claudeReportAge: age)
+                let fixture = try makeFixture(directory: state, bothWindows: dual, claudeReportAge: age)
                 defer { fixture.cleanUp() }
                 fixture.preferences.codexMonitoringEnabled = mixed
                 fixture.preferences.claudeCLIUsageEnabled = false
                 fixture.preferences.claudeMonitoringEnabled = true
-                let cacheURL = try writeAutoCaptionCache(in: state, includeModel: true, includeFiveHour: false, modelCount: 16)
+                let cacheURL = try writeAutoCaptionCache(in: state, includeModel: true, includeFiveHour: dual, modelCount: 16)
                 fixture.claude.start()
                 XCTAssertEqual(fixture.claude.historicalReport != nil, historical)
                 XCTAssertEqual(fixture.claude.snapshot != nil, !historical)
