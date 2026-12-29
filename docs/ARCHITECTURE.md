@@ -8,6 +8,23 @@ unpublished `4.0.2 (23)` work carried into 4.1.0.
 Test results and final package acceptance are separate evidence; this document
 defines component responsibilities, not a substitute for those records.
 
+## 4.3.3 candidate — quota feedback and account boundaries
+
+- `QuotaTrend.assessment(at:)` supplies both an estimate and the reasons it
+  may be absent. Views only format those results. A relative-time redraw cannot
+  start a request, change report time or alter the sampling window.
+- `AppStore` retires the previous request generation, pending Reset work,
+  retry state, notifications and Token context before the new Codex read.
+  `ClaudeQuotaStore` cancels queued local inspections and one-shot intent,
+  retires the previous CLI, and filters reports by the in-memory switch time
+  across monitoring restarts. A new statusline report still needs adoption.
+- The Codex parser records a single example of a recognized numeric duration
+  outside the supported classes. An otherwise valid response keeps its
+  recognized windows. The compatibility notice cannot affect Reset or alerts.
+- The standalone Windows probe has no Xcode target. Its only provider request
+  follows the local initialization handshake and reads rate limits. The
+  Windows CI job exercises a synthetic executable and never loads real accounts.
+
 ## 4.3.2 — observation and presentation
 
 - `ClaudeLocalReadQueue` coalesces demand on the main actor. Production

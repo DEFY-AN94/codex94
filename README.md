@@ -38,6 +38,27 @@ The estimate uses the latest reset time. Trends add no requests, notifications o
 
 [4.3.2 changes](CHANGELOG.md#432---2026-12-29) · [Verification record](docs/RELEASING.md#432-release-verification--2026-12-29)
 
+### In development · 4.3.3 (37)
+
+Overview and the popover explain missing forecasts, including sparse readings,
+little movement and old reports. The 15- and 30-minute refresh options explain
+when estimates can disappear. An unfamiliar quota window gets a compatibility
+hint without affecting supported values. Connection and Services distinguish
+check time from changes in shared quota. A local reread leaves the original
+Claude report time intact.
+
+After switching in the official client, use **I switched accounts…** in
+**Connection** for Codex or **Services** for Claude. Confirm to discard that
+service's previous observations and alert baseline. Codex clears the saved
+quota and in-memory Token statistics, then checks once with existing permissions.
+Claude checks local files only and waits for reports newer than the switch
+during this run. The action leaves login, connection and CLI settings unchanged.
+
+[Candidate checklist](docs/4.3.3-ACCEPTANCE.md) · [Windows one-shot CLI experiment](windows/README.md)
+
+Windows validation is separate from the macOS download. It has no background
+monitoring, automatic discovery or access to stored login credentials.
+
 ## Screenshots
 
 **Codex alone** and **Codex with Claude Code** during 4.3.2 (36) testing.

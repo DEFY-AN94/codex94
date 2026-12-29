@@ -6,6 +6,24 @@ stable version is [`v4.3.2 (36)`](https://github.com/DEFY-AN94/codex94/releases/
 released on 2026-12-29 (Australia/Melbourne). It includes the user-triggered
 public GitHub release check described below, without automatic installation.
 
+## 4.3.3 candidate
+
+The new Mac timing labels retain only check and change timestamps in memory.
+An unsupported duration hint keeps at most one example length, without adding
+a quota bucket or storing additional fields on disk. No timing labels or
+duration details are added to copied diagnostics. After an explicit switch,
+Codex discards the local quota snapshot and Token statistics, then uses the
+existing permission choice. Claude filters pre-switch reports for this run
+only. It keeps the user's source configuration and never signs the user in.
+Use the new control after changing login in the official client, especially
+when only quota is available and account changes can go undetected.
+
+The [Windows experiment](windows/README.md) prints the requested shared
+quota locally. The selected CLI can contact its service using its own login.
+The probe never requests account details, parses identity, starts a model
+turn or saves results. Shell history and terminal recording can retain paths
+and output. Keep them private. Automated checks use only synthetic reports.
+
 ## 4.3.2 — quota trends
 
 The optional services use existing observations for an in-memory chart and
