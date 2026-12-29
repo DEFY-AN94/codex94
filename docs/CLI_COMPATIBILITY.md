@@ -19,7 +19,8 @@ experimental. Claude Code can change both its local file and terminal output.
 | [4.3.0 (34)](4.3.0-ACCEPTANCE.md) | macOS 27.2 arm64, 2026-11-14 | Claude Code 2.1.319 in session one | A later session's manual read succeeded in 3775 ms. The client version was not rechecked in that session. Automatic CLI stayed off. |
 | [4.3.0 (34)](4.3.0-ACCEPTANCE.md) | Same candidate | Codex, version unrecorded | Connected state observed. No client version inferred. |
 | [4.3.1 (35)](RELEASING.md#431-candidate-scope--unreleased) | Candidate acceptance | Claude Code | No live CLI read during acceptance. |
-| [4.3.2 (36)](4.3.2-ACCEPTANCE.md) | Pending maintainer | Codex and Claude Code | Real-client versions and results pending. CI uses synthetic data. |
+| [4.3.2 (36)](4.3.2-ACCEPTANCE.md) | macOS 27.4, Apple silicon, 2026-12-28 (UTC+8) | Codex CLI 0.180.0-alpha.5.1 | Five quota and account reads succeeded. Overview kept the weekly trend across one-second reset shifts and updated the forecast. |
+| [4.3.2 (36)](4.3.2-ACCEPTANCE.md) | Same candidate and session | Claude Code, version unrecorded | Existing statusline connection retained. No live Claude CLI read or fresh Claude forecast tested. |
 
 If Codex reports an unexpected response, check which executable was selected,
 the client version and the official client's login. If Claude output is

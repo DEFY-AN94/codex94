@@ -6,10 +6,11 @@ set and installation instructions, see [README.md](README.md) or
 evidence lives in [docs/RELEASING.md](docs/RELEASING.md). Historical validation
 below applies only to its recorded version and does not validate later releases.
 
-## 4.3.2 - Unreleased
+## 4.3.2 - 2026-12-29
 
-Candidate `4.3.2 (36)`. The published download remains 4.3.1 (35).
-[Manual acceptance](docs/4.3.2-ACCEPTANCE.md) is pending.
+Version `4.3.2 (36)` follows 4.3.1 (35). Release dates use Australia/Melbourne.
+See the [candidate checks](docs/4.3.2-ACCEPTANCE.md) and
+[release record](docs/RELEASING.md#432-candidate-scope).
 
 ### Fixed
 
