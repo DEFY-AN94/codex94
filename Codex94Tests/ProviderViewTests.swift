@@ -87,6 +87,7 @@ final class ProviderViewTests: XCTestCase {
 
     func testPaceAndCompatibilityGuidanceAreLocalizedAndFitBothSurfaces() throws {
         let directory = try temporaryDirectory()
+        print("CODEX94_PROVIDER_RENDER_DIR=\(directory.path)")
         var history = QuotaPaceHistory()
         var trend: QuotaTrend?
         for index in 0...2 {
@@ -110,6 +111,24 @@ final class ProviderViewTests: XCTestCase {
             for compact in [false, true] {
                 let view = QuotaPaceView(trend: series, kind: .weekly, now: now, language: language,
                                          palette: .resolve(.system, scheme: .light), compact: compact)
+                let collecting = try XCTUnwrap(view.explanation(for: .collecting(count: 2, minutes: 5)))
+                XCTAssertTrue(collecting.contains("2") && collecting.contains("5"))
+                XCTAssertTrue(collecting.contains(chinese ? "分钟" : "min"))
+                XCTAssertNil(view.explanation(for: .ready(estimate)))
+                for reason in [QuotaTrend.Assessment.stale, .noDecline, .oneDecline, .smallDecline,
+                               .clockMismatch, .waitingForUpdate, .waitingForResetReport, .empty] {
+                    let description = try XCTUnwrap(view.explanation(for: reason))
+                    XCTAssertFalse(description.hasPrefix("pace."))
+                    XCTAssertFalse(description.isEmpty)
+                }
+                let waiting = QuotaPaceView(trend: series, kind: .weekly, now: now.addingTimeInterval(600),
+                                            language: language, palette: .resolve(.system, scheme: .light),
+                                            compact: compact)
+                let waitingWidth: CGFloat = compact ? 400 : 190
+                let waitingSize = try render(waiting, width: waitingWidth, dark: false, language: language,
+                                             name: "stale-pace-\(compact)-\(language.rawValue)", output: directory)
+                XCTAssertLessThanOrEqual(waitingSize.width, waitingWidth + 1)
+                XCTAssertGreaterThan(waitingSize.height, 6)
                 XCTAssertEqual(view.outlook(estimate), chinese ? "预计约 5 分钟后用尽" : "May run out in about 5 minutes")
                 XCTAssertTrue(view.rateText(estimate).contains("120"))
                 let width: CGFloat = compact ? 400 : 190
@@ -118,6 +137,40 @@ final class ProviderViewTests: XCTestCase {
                 XCTAssertLessThanOrEqual(size.width, width + 1)
                 XCTAssertLessThan(size.height, compact ? 55 : 170)
             }
+        }
+    }
+
+    func testCombinedPopoverCollapsesOnlyIdenticalSamplingHints() throws {
+        let snap = try claudeSnapshot()
+        var history = QuotaPaceHistory()
+        history.observe(snap)
+        let trends = history.trends(for: snap.defaultBucket)
+        let first = try XCTUnwrap(trends[.fiveHour])
+        let second = try XCTUnwrap(trends[.weekly])
+        let sampling = first.assessment(at: reportedAt)
+        XCTAssertEqual(sampling, .collecting(count: 1, minutes: 0))
+        var view = QuotaPaceView(trend: first, kind: .fiveHour, now: reportedAt, language: .english,
+                                 palette: .resolve(.system, scheme: .light), compact: true)
+        XCTAssertNotNil(view.explanation(for: sampling))
+        view.followingTrend = second
+        XCTAssertNil(view.explanation(for: sampling))
+        XCTAssertNotNil(view.explanation(for: .collecting(count: 2, minutes: 5)))
+        XCTAssertNotNil(view.explanation(for: .waitingForResetReport))
+    }
+
+    func testRereadAcknowledgementKeepsOriginalAgeAndExpires() throws {
+        let original = try claudeSnapshot()
+        for language in [LanguagePreference.english, .simplifiedChinese] {
+            let now = reportedAt.addingTimeInterval(900)
+            var value = card(snapshot: original, source: .localCache, now: now, language: language)
+            value.style = .terminal
+            value.lastManualCheckAt = now
+            let age = try XCTUnwrap(value.reportAgeText)
+            XCTAssertTrue(age.contains("15"))
+            XCTAssertTrue(age.contains(language == .english ? "Checked local reports" : "已检查本地报告"))
+            value.lastManualCheckAt = now.addingTimeInterval(-60)
+            XCTAssertFalse(try XCTUnwrap(value.reportAgeText).contains(language == .english ? "Checked" : "已检查"))
+            XCTAssertTrue(try XCTUnwrap(value.reportAgeText).contains("15"))
         }
     }
 
@@ -1728,10 +1781,10 @@ final class ProviderViewTests: XCTestCase {
     }
 
     private func card(snapshot: QuotaSnapshot?, source: ClaudeQuotaSource?, now: Date,
-                      issue: ClaudeQuotaIssue? = nil) -> ClaudeQuotaCardContent {
+                      issue: ClaudeQuotaIssue? = nil, language: LanguagePreference = .english) -> ClaudeQuotaCardContent {
         ClaudeQuotaCardContent(
             snapshot: snapshot, source: source, reportedAt: snapshot?.fetchedAt, issue: issue,
-            isRefreshing: false, isEnabled: true, language: .english, now: now,
+            isRefreshing: false, isEnabled: true, language: language, now: now,
             palette: .resolve(.system, scheme: .light), refresh: {}, openSetup: {},
             timeZone: TimeZone(secondsFromGMT: 0)!
         )

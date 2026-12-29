@@ -16,7 +16,7 @@ final class RefreshPolicyTests: XCTestCase {
         }
         for issue in [ConnectionIssue.codexNotFound, .codexNotExecutable, .invalidCodexVersion,
                       .notLoggedIn, .malformedResponse, .responseTooLarge, .missingResult,
-                      .quotaUnavailable, .cacheFailure, .unknown] {
+                      .quotaUnavailable, .unsupportedQuotaWindow, .cacheFailure, .unknown] {
             XCTAssertNil(RefreshPolicy.automaticRetryDelay(for: issue, completedRetries: 0))
         }
     }

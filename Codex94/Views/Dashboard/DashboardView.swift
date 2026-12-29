@@ -174,17 +174,20 @@ struct ConnectionSettingsView: View {
             SettingsDivider()
 
             SettingsRow("settings.refreshInterval") {
-                Picker("settings.refreshInterval", selection: Binding(
-                    get: { store.preferences.refreshInterval },
-                    set: { store.setRefreshInterval($0) }
-                )) {
-                    ForEach(RefreshInterval.allCases) { interval in
-                        (Text(verbatim: "\(interval.rawValue) ") + Text("settings.minutesShort"))
-                            .tag(interval)
+                VStack(alignment: .leading, spacing: 5) {
+                    Picker("settings.refreshInterval", selection: Binding(
+                        get: { store.preferences.refreshInterval },
+                        set: { store.setRefreshInterval($0) }
+                    )) {
+                        ForEach(RefreshInterval.allCases) { interval in
+                            (Text(verbatim: "\(interval.rawValue) ") + Text("settings.minutesShort"))
+                                .tag(interval)
+                        }
                     }
+                    .labelsHidden()
+                    .frame(width: 180)
+                    PaceIntervalNote(interval: store.preferences.refreshInterval)
                 }
-                .labelsHidden()
-                .frame(width: 180)
             }
 
             SettingsDivider()
@@ -223,6 +226,12 @@ struct ConnectionSettingsView: View {
                             .frame(width: 8, height: 8)
                         Text(store.connectionState.localizedTitle)
                         if store.isRefreshing { ProgressView().controlSize(.small) }
+                    }
+                    CodexReadFeedback(store: store)
+                    TimelineView(.periodic(from: .now, by: 30)) { context in
+                        QuotaCheckTimes(provider: .codex, checkedAt: store.lastQuotaCheckAt,
+                                        changedAt: store.lastQuotaChangeAt, now: referenceDate ?? context.date,
+                                        language: store.preferences.language)
                     }
                     if !store.isRefreshing, let issue = store.lastIssue, issue != .notLoggedIn {
                         Text(issue.localizedKey)
@@ -308,6 +317,20 @@ struct ConnectionSettingsView: View {
                             Text("connection.accountTemporarilyUnavailable")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            if store.preferences.codexMonitoringEnabled {
+                SettingsDivider()
+                SettingsRow("accountChange.title") {
+                    VStack(alignment: .leading, spacing: 5) {
+                        AccountChangeButton(provider: .codex, language: store.preferences.language) {
+                            store.restartCodexAfterAccountChange()
+                        }
+                        if store.accountCacheClearFailed {
+                            Text("accountChange.cacheError").foregroundStyle(.orange).font(.caption)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -609,6 +632,59 @@ struct SettingsRow<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 18)
+    }
+}
+
+struct AccountChangeButton: View {
+    let provider: QuotaProviderID
+    let language: LanguagePreference
+    let action: () -> Void
+    @State private var confirming = false
+
+    // Resolve the alert's strings before AppKit presents the separate sheet.
+    func label(_ key: String) -> Text {
+        Text(verbatim: StatusAccessibilityString.localized(key, language: language, bundle: .main))
+    }
+
+    var body: some View {
+        Button { confirming = true } label: { label("accountChange.button") }
+            .accessibilityIdentifier(provider.rawValue + "-account-changed")
+            .alert(label("accountChange.confirm"), isPresented: $confirming) {
+                Button(role: .cancel, action: {}) { label("accountChange.cancel") }
+                Button(role: .destructive, action: action) { label("accountChange.restart") }
+            } message: {
+                label(provider == .codex ? "accountChange.codex" : "accountChange.claude")
+            }
+    }
+}
+
+struct QuotaCheckTimes: View {
+    let provider: QuotaProviderID
+    let checkedAt: Date?
+    let changedAt: Date?
+    let now: Date
+    let language: LanguagePreference
+
+    private func time(_ key: String, date: Date) -> Text {
+        let age = ClaudeQuotaHistoryFormatting.relativeAge(since: date, now: now, language: language)
+        return Text(verbatim: StatusAccessibilityString.localized(
+            key, arguments: [age], language: language, bundle: .main
+        ))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let checkedAt {
+                time(provider == .codex ? "quota.check.codex %@" : "quota.check.claude %@", date: checkedAt)
+                    .accessibilityIdentifier(provider.rawValue + "-quota-checked")
+            }
+            if let changedAt {
+                time("quota.changed %@", date: changedAt)
+                    .accessibilityIdentifier(provider.rawValue + "-quota-changed")
+            }
+        }
+        .font(.caption).foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -15,6 +15,12 @@ final class ClaudeQuotaStore: ObservableObject {
     @Published private(set) var lastIssue: ClaudeQuotaIssue?
     @Published private(set) var source: ClaudeQuotaSource?
     @Published private(set) var reportedAt: Date?
+    @Published private(set) var isCheckingLocalReports = false
+    private(set) var lastLocalCheckAt: Date?
+    private(set) var lastManualLocalCheckAt: Date?
+    private(set) var lastQuotaChangeAt: Date?
+    private var accountChangeCutoff: Date?
+    var awaitingAccountReport: Bool { isEnabled && accountChangeCutoff != nil && report == nil }
     @Published private(set) var isEnabled = false
     @Published private(set) var nextAutomaticRefreshAt: Date?
     @Published private(set) var automaticReadState: ClaudeAutomaticReadPolicy.State = .disabled
@@ -146,6 +152,8 @@ final class ClaudeQuotaStore: ObservableObject {
     func stop() {
         guard !stopped else { return }
         localReads.cancel()
+        lastLocalCheckAt = nil
+        assign(\.isCheckingLocalReports, false)
         assign(\.preparingOneShot, false)
         retireCLIRequest()
         pollingTask?.cancel()
@@ -193,7 +201,34 @@ final class ClaudeQuotaStore: ObservableObject {
     /// against the accepted report and shared monotonic CLI gates.
     func refresh(trigger: RefreshTrigger = .manual) {
         guard isEnabled, !stopped else { return }
+        if trigger == .manual { assign(\.isCheckingLocalReports, true) }
         inspectLocalCache(for: .refresh(trigger))
+    }
+
+    /// Switching in Claude Code does not necessarily rewrite either passive
+    /// report immediately. Ignore pre-switch data, even on a later poll or
+    /// stop/start. This action is local only, regardless of the CLI setting.
+    func restartAfterAccountChange() {
+        guard isEnabled, !stopped else { return }
+        // An accepted source may be a few seconds ahead of the local clock.
+        // Rereading that same record must not count as a post-switch sample.
+        accountChangeCutoff = [now(), accountChangeCutoff, localReport?.reportedAt, passiveReport?.reportedAt,
+                               pendingPassiveReport?.reportedAt, cliReport?.reportedAt].compactMap { $0 }.max()
+        localReads.cancel()
+        assign(\.preparingOneShot, false)
+        hasInspectedLocalCache = false
+        localStamp = nil
+        localTimeRecheckAt = nil
+        lastLocalCheckAt = nil
+        passiveWasExplicitlyConfirmed = false
+        passiveInstallationID = nil
+        invalidateLocalIdentity()
+        assign(\.localCacheState, .absent)
+        rereadPassiveSources()
+    }
+
+    private func followsAccountChange(_ value: ClaudeQuotaReport) -> Bool {
+        accountChangeCutoff.map { value.reportedAt > $0 } ?? true
     }
 
     private func considerAutomaticRead(trigger: RefreshTrigger) {
@@ -244,6 +279,7 @@ final class ClaudeQuotaStore: ObservableObject {
     /// its existing cleanup and schedule-reconciliation responsibilities.
     func rereadPassiveSources() {
         guard isEnabled, !stopped else { return }
+        assign(\.isCheckingLocalReports, true)
         inspectLocalCache(for: .passive)
     }
 
@@ -261,7 +297,9 @@ final class ClaudeQuotaStore: ObservableObject {
             isCLIUsageEnabled: isCLIUsageEnabled, canReadOnceWithCLI: canReadOnceWithCLI,
             lastReadIssue: lastCLIReadIssue, lastReadAt: lastCLIReadAt,
             lastDiagnostic: lastCLIDiagnostic, bridgeHealth: bridgeHealth,
-            automaticReadState: automaticReadState, nextAutomaticCheckAt: nextAutomaticRefreshAt
+            automaticReadState: automaticReadState, nextAutomaticCheckAt: nextAutomaticRefreshAt,
+            lastLocalCheckAt: lastLocalCheckAt, lastQuotaChangeAt: lastQuotaChangeAt,
+            checkingLocalReports: isCheckingLocalReports, awaitingAccountReport: awaitingAccountReport
         )
     }
 
@@ -623,6 +661,9 @@ final class ClaudeQuotaStore: ObservableObject {
             applyLocalCache(reading, at: date)
             hasInspectedLocalCache = true
             if purpose != .clock { loadBridgeReport() }
+            lastLocalCheckAt = date
+            if isCheckingLocalReports { lastManualLocalCheckAt = date }
+            assign(\.isCheckingLocalReports, false)
             if purpose == .once {
                 startOneShotIfAvailable()
                 return
@@ -655,7 +696,8 @@ final class ClaudeQuotaStore: ObservableObject {
         switch reading.outcome {
         case .unchanged, .unparsable:
             return
-        case .report(_, let accountID):
+        case .report(let value, let accountID):
+            guard followsAccountChange(value) else { return }
             guard requiresIdentityReset(for: accountID) else {
                 localAccountID = accountID
                 return
@@ -706,6 +748,12 @@ final class ClaudeQuotaStore: ObservableObject {
             assign(\.localCacheState, .invalid)
         case let .report(value, accountID):
             localStamp = reading.stamp
+            guard followsAccountChange(value) else {
+                invalidateLocalIdentityIfKnown()
+                localReport = nil
+                assign(\.localCacheState, .beforeAccountChange)
+                return
+            }
             // Identity is useful even when the usage timestamp needs rechecking:
             // a future-dated B record must never leave A's reports eligible.
             if requiresIdentityReset(for: accountID) {
@@ -744,8 +792,9 @@ final class ClaudeQuotaStore: ObservableObject {
     }
 
     private func invalidateLocalIdentity() {
-        paceHistory.reset()
-        publishHistory(nil)
+        // Without clearing the prior report here, an account switch between
+        // two cache reports could be counted as a change in one account.
+        clearVisibleReport()
         localIdentityInterrupted = true
         localAccountID = nil
         localReport = nil
@@ -792,6 +841,7 @@ final class ClaudeQuotaStore: ObservableObject {
         // still publish newer values while another report awaits confirmation.
         guard let entry = try? cache.loadEntry() else { return }
         let value = entry.report
+        guard followsAccountChange(value) else { return }
         let eligibility = installer.reportEligibility(installationID: entry.installationID)
         guard eligibility != .blocked else { return }
         guard value.snapshot(at: now()) != nil else { return }
@@ -875,7 +925,7 @@ final class ClaudeQuotaStore: ObservableObject {
     /// Explicit-read failures stay beside their button, while every read
     /// contributes scheduling evidence and the shared automatic failure gate.
     private func acceptCLI(_ value: ClaudeQuotaReport, requestStartedAt: Date, oneShot: Bool) {
-        guard value.source == .cliUsage,
+        guard value.source == .cliUsage, followsAccountChange(value),
               value.reportedAt <= now().addingTimeInterval(5),
               value.receivedAt >= value.reportedAt else {
             if !oneShot { activeReadIssue = .invalidData }
@@ -904,6 +954,8 @@ final class ClaudeQuotaStore: ObservableObject {
 
     private func clearVisibleReport() {
         paceHistory.reset()
+        lastManualLocalCheckAt = nil
+        lastQuotaChangeAt = nil
         report = nil
         assign(\.snapshot, nil)
         assign(\.source, nil)
@@ -964,6 +1016,11 @@ final class ClaudeQuotaStore: ObservableObject {
         report = selected
         let currentSnapshot = selected?.snapshot(at: date)
         let pendingSource = selected?.source == .statusline && passiveReportNeedsConfirmation
+        if changedStream || pendingSource || currentSnapshot == nil {
+            lastQuotaChangeAt = nil
+        } else if newObservation, let currentSnapshot {
+            lastQuotaChangeAt = currentSnapshot.lastObservedChange(from: snapshot, previous: lastQuotaChangeAt)
+        }
         if changedStream || currentSnapshot == nil || pendingSource { paceHistory.reset() }
         if newObservation, !pendingSource, let selected, let currentSnapshot, isCurrent(selected, at: date) {
             paceHistory.observe(currentSnapshot)

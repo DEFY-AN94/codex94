@@ -47,6 +47,8 @@ final class Codex94UITests: XCTestCase {
         let initialApplicationPID = try ownedApplicationPID()
         var popover = try currentPopover()
         try capture(popover, named: "popover-startup.png")
+        try require(identified("quota-pace-reason-weekly", in: popover).waitForExistence(timeout: 5),
+                    "The first weekly reading must explain why a forecast is pending")
         try assertStatusItemWidth(58)
         try assertNoRecoveryAction(in: popover)
         try require(!identified("menu-bar-quota-picker", in: popover).exists,
@@ -625,6 +627,9 @@ final class Codex94UITests: XCTestCase {
         }
         try require(elementText(identified("claude-health-data-state", in: dashboard)).contains("Cached report"),
                     "A parsed but old local report must remain visibly cached in source health")
+        try require(identified("claude-quota-checked", in: dashboard).waitForExistence(timeout: 5)
+                    && identified("claude-health-report-time", in: dashboard).exists,
+                    "A local check and the original report time must remain separate")
         popover = try openProviderPopover(service: "claude", marker: "claude-quota-section")
         try waitUntil("The cached Claude windows did not appear", timeout: 10) {
             self.identified("claude-quota-fiveHour", in: popover).exists

@@ -5,6 +5,48 @@ final class QuotaPaceTests: XCTestCase {
     private let base = Date(timeIntervalSince1970: 1_999_999_980) // minute boundary
     private var history = QuotaPaceHistory()
 
+    func testForecastExplainsTheFirstMissingConditionWithoutRelaxingEligibility() throws {
+        let first = try XCTUnwrap(observe(0, 50))
+        XCTAssertEqual(first.assessment(at: base), .collecting(count: 1, minutes: 0))
+        XCTAssertEqual(first.assessment(at: base.addingTimeInterval(-1)), .clockMismatch)
+        let second = try XCTUnwrap(observe(300, 50))
+        XCTAssertEqual(second.assessment(at: base.addingTimeInterval(300)), .collecting(count: 2, minutes: 5))
+        let flat = try XCTUnwrap(observe(600, 50))
+        XCTAssertEqual(flat.assessment(at: base.addingTimeInterval(600)), .noDecline)
+        let burst = try XCTUnwrap(observe(660, 50.3))
+        XCTAssertEqual(burst.assessment(at: base.addingTimeInterval(660)), .oneDecline)
+        let small = try XCTUnwrap(observe(720, 50.9))
+        XCTAssertEqual(small.assessment(at: base.addingTimeInterval(720)), .smallDecline)
+        let ready = try XCTUnwrap(observe(780, 51))
+        let instant = base.addingTimeInterval(780)
+        XCTAssertEqual(ready.assessment(at: instant), .ready(try XCTUnwrap(ready.estimate(at: instant))))
+        XCTAssertNotNil(ready.assessment(at: instant.addingTimeInterval(599)).estimate)
+        XCTAssertEqual(ready.assessment(at: instant.addingTimeInterval(600)), .stale)
+        XCTAssertEqual(ready.assessment(at: ready.reset), .waitingForResetReport)
+        let empty = try XCTUnwrap(observe(840, 100))
+        XCTAssertEqual(empty.assessment(at: base.addingTimeInterval(840)), .empty)
+    }
+
+    func testLateHalfHourlyReportExplainsTheRollingHourAndDoesNotRetainExtraSamples() throws {
+        for step in [1_800.0, 1_801.0] {
+            history.reset()
+            _ = try observe(0, 10)
+            _ = try observe(step, 12)
+            let series = try XCTUnwrap(observe(2 * step, 14))
+            let result = series.assessment(at: base.addingTimeInterval(2 * step))
+            if step == 1_800 { XCTAssertNotNil(result.estimate) }
+            else { XCTAssertEqual(result, .collecting(count: 2, minutes: 30)) }
+        }
+    }
+
+    func testReachingProjectedTimeDoesNotInventAnEmptyReading() throws {
+        _ = try observe(0, 70)
+        _ = try observe(300, 80)
+        let series = try XCTUnwrap(observe(600, 90))
+        XCTAssertEqual(series.assessment(at: base.addingTimeInterval(900)), .waitingForUpdate)
+        XCTAssertNil(series.estimate(at: base.addingTimeInterval(900)))
+    }
+
     @discardableResult
     private func observe(_ seconds: TimeInterval, _ used: Double, reset: TimeInterval? = 18_000,
                          provider: QuotaProviderID = .codex, id: String = "default",

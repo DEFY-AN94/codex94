@@ -65,7 +65,7 @@ struct ClaudeSourceHealthView: View {
         case .absent: "claude.health.cache.absentHelp"
         case .unreadable: "claude.health.cache.unreadableHelp"
         case .invalid: "claude.health.cache.invalidHelp"
-        case .valid, nil: nil
+        case .valid, .beforeAccountChange, nil: nil
         }
     }
 
@@ -95,6 +95,17 @@ struct ClaudeSourceHealthView: View {
             }
 
             if presentation.dataState != .disabled {
+                if presentation.checkingLocalReports {
+                    Text("quota.checkingLocal").font(.caption)
+                        .accessibilityIdentifier("claude-local-check-running")
+                } else {
+                    QuotaCheckTimes(provider: .claude, checkedAt: presentation.lastLocalCheckAt,
+                                    changedAt: presentation.lastQuotaChangeAt, now: now, language: language)
+                }
+                if presentation.awaitingAccountReport {
+                    Text("accountChange.waiting").font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 sourceChecks
                 if let key = bridgeActivityKey { bridgeActivity(key) }
                 automaticReading

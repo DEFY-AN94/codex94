@@ -110,6 +110,12 @@ final class ClaudeSourceHealthRenderingTests: XCTestCase {
             "claude.health.data.disabled", "claude.health.data.current", "claude.health.data.cached",
             "claude.health.data.history", "claude.health.data.unavailable", "claude.health.disabledHelp",
             "claude.health.operation.reading", "claude.health.operation.retiring",
+            "quota.checkedLocal", "quota.checkingLocal", "quota.check.codex %@", "quota.check.claude %@",
+            "quota.changed %@", "accountChange.button", "accountChange.confirm", "accountChange.cancel",
+            "accountChange.restart", "accountChange.codex", "accountChange.claude", "accountChange.waiting",
+            "accountChange.title", "accountChange.cacheError", "claude.localCache.status.beforeAccountChange",
+            "error.unsupportedQuotaWindow", "quota.otherWindow %@", "pace.noReset", "pace.requirements",
+            "pace.interval30", "pace.interval15", "pace.first", "pace.firstShort", "pace.accountPending",
             "claude.health.statusline.notInstalled", "claude.health.statusline.installed",
             "claude.health.cache.absentHelp", "claude.health.cache.unreadableHelp",
             "claude.health.cache.invalidHelp", "claude.health.pendingSource",
@@ -136,7 +142,8 @@ final class ClaudeSourceHealthRenderingTests: XCTestCase {
         let presentation = ClaudeSourceHealthPresentation.project(
             isEnabled: true, acceptedReport: report(), at: now, localCacheState: .valid,
             canReadOnceWithCLI: true, lastReadIssue: .timedOut,
-            lastDiagnostic: record(completedAt: now)
+            lastDiagnostic: record(completedAt: now),
+            lastLocalCheckAt: now, lastQuotaChangeAt: reportDate
         )
         for language in [LanguagePreference.english, .simplifiedChinese] {
             for dark in [false, true] {

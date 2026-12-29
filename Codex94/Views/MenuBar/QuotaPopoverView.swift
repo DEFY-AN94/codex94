@@ -226,7 +226,7 @@ struct QuotaPopoverView: View {
                     palette: palette,
                     language: store.preferences.language,
                     referenceDate: referenceDate,
-                    timeZone: resetTimeZone, trend: trends[.fiveHour]
+                    timeZone: resetTimeZone, trend: trends[.fiveHour], followingTrend: trends[.weekly]
                 )
             }
             if let weekly = store.viewedBucket?.window(.weekly) {
@@ -265,6 +265,9 @@ struct QuotaPopoverView: View {
     @ViewBuilder
     private var stateBanner: some View {
         let presentation = store.viewedStatusPresentation
+
+        CodexReadFeedback(store: store)
+            .padding(.horizontal, 16)
 
         if presentation.usesCachedData {
             Divider()
@@ -457,6 +460,7 @@ struct QuotaWindowRow: View {
     var timeZone: TimeZone = .autoupdatingCurrent
     var accessibilityIdentifier: String? = nil
     var trend: QuotaTrend? = nil
+    var followingTrend: QuotaTrend? = nil
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -478,7 +482,9 @@ struct QuotaWindowRow: View {
                 )
                 if let trend {
                     QuotaPaceView(trend: trend, kind: window.kind, now: referenceDate ?? context.date,
-                                  language: language, palette: palette, compact: true)
+                                  language: language, palette: palette, compact: true, followingTrend: followingTrend)
+                } else {
+                    MissingPaceReason(window: window, now: referenceDate ?? context.date)
                 }
             }
         }

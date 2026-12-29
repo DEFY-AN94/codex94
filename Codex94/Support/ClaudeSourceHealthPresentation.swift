@@ -36,6 +36,10 @@ struct ClaudeSourceHealthPresentation: Equatable, Sendable {
     let bridgeHealth: ClaudeBridgeHealthState
     let automaticReadState: ClaudeAutomaticReadPolicy.State
     let nextAutomaticCheckAt: Date?
+    let lastLocalCheckAt: Date?
+    let lastQuotaChangeAt: Date?
+    let checkingLocalReports: Bool
+    let awaitingAccountReport: Bool
 
     var actions: [Action] {
         guard dataState != .disabled else { return [.openDiagnostics] }
@@ -68,7 +72,11 @@ struct ClaudeSourceHealthPresentation: Equatable, Sendable {
         lastDiagnostic: ClaudeCLIReadDiagnosticRecord? = nil,
         bridgeHealth: ClaudeBridgeHealthState = .unavailable,
         automaticReadState: ClaudeAutomaticReadPolicy.State = .disabled,
-        nextAutomaticCheckAt: Date? = nil
+        nextAutomaticCheckAt: Date? = nil,
+        lastLocalCheckAt: Date? = nil,
+        lastQuotaChangeAt: Date? = nil,
+        checkingLocalReports: Bool = false,
+        awaitingAccountReport: Bool = false
     ) -> Self {
         let state: DataState
         if !isEnabled { state = .disabled }
@@ -100,7 +108,11 @@ struct ClaudeSourceHealthPresentation: Equatable, Sendable {
             lastDiagnostic: isEnabled ? lastDiagnostic : nil,
             bridgeHealth: isEnabled ? bridgeHealth : .unavailable,
             automaticReadState: isEnabled && isCLIUsageEnabled ? automaticReadState : .disabled,
-            nextAutomaticCheckAt: isEnabled && isCLIUsageEnabled ? nextAutomaticCheckAt : nil
+            nextAutomaticCheckAt: isEnabled && isCLIUsageEnabled ? nextAutomaticCheckAt : nil,
+            lastLocalCheckAt: isEnabled ? lastLocalCheckAt : nil,
+            lastQuotaChangeAt: isEnabled ? lastQuotaChangeAt : nil,
+            checkingLocalReports: isEnabled && checkingLocalReports,
+            awaitingAccountReport: isEnabled && awaitingAccountReport
         )
     }
 }

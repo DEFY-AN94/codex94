@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 struct SnapshotCache: Sendable {
@@ -73,6 +74,28 @@ struct SnapshotCache: Sendable {
             fileURL, maximumBytes: Self.maximumCacheBytes, requireCurrentOwner: true,
             allowingSymlinkedAncestors: true
         ) else { return nil }
+        return decode(data)
+    }
+
+    /// Only the explicit account-change action discards the App's saved quota.
+    /// Never recursively remove a directory or delete an unrecognized file.
+    func discardForAccountChange() throws {
+        do {
+            guard case let .contents(data, stamp) = try ClaudeLocalFile.readStamped(
+                fileURL, maximumBytes: Self.maximumCacheBytes, requireCurrentOwner: true,
+                allowingSymlinkedAncestors: true
+            ), decode(data) != nil,
+            case .unchanged = try ClaudeLocalFile.readStamped(
+                fileURL, maximumBytes: Self.maximumCacheBytes, requireCurrentOwner: true,
+                allowingSymlinkedAncestors: true, unchangedSince: stamp
+            ) else { throw ConnectionIssue.cacheFailure }
+            guard Darwin.unlink(fileURL.path) == 0 || errno == ENOENT else { throw ConnectionIssue.cacheFailure }
+        } catch ClaudeLocalFile.ReadFailure.absent {
+            return
+        }
+    }
+
+    private func decode(_ data: Data) -> QuotaSnapshot? {
         guard let versionProbe = try? JSONDecoder.codex94.decode(
             CacheVersionProbe.self,
             from: data

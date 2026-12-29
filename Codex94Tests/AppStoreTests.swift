@@ -5,6 +5,79 @@ import XCTest
 
 @MainActor
 final class AppStoreTests: XCTestCase {
+    func testManualAccountChangeQuarantinesLateQuotaAndUsageWithoutChangingPermissions() async throws {
+        let date = Date().addingTimeInterval(-600)
+        let reset = date.addingTimeInterval(7_200)
+        let snapshots = [20, 35, 95, 97].enumerated().map { index, used in
+            makeSnapshot(defaultLimitID: "default", defaultUsed: used, sparkUsed: nil,
+                         fetchedAt: date.addingTimeInterval(Double(index) * 120), defaultResetsAt: reset)
+        }
+        let fetcher = GatedRecordingFetcher(outcomes: snapshots.map(FetchOutcome.success))
+        let usage = GatedStoreUsageFetcher()
+        let notices = StoreNotificationServiceFake()
+        let f = try makeStoreFixture(fetcher: fetcher, selection: .defaultBucket(.weekly), usageFetcher: usage,
+                                    notificationController: NotificationController(service: notices))
+        let store = f.store
+        defer { store.shutdown() }
+        var preferences = NotificationPreferences()
+        preferences.isEnabled = true
+        store.setNotificationPreferences(preferences)
+        for n in 1...2 {
+            store.refresh(trigger: .manual)
+            try await waitForRequestCount(n, fetcher: fetcher)
+            await fetcher.releaseOne()
+            try await waitForRefreshToFinish(store)
+        }
+        XCTAssertEqual(store.lastQuotaChangeAt, snapshots[1].fetchedAt)
+        XCTAssertNotNil(store.lastQuotaCheckAt)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: f.cacheFileURL.path))
+        store.usageStore.refresh()
+        try await waitForUsageRequestCount(1, fetcher: usage)
+        store.refresh(trigger: .manual)
+        try await waitForRequestCount(3, fetcher: fetcher)
+        store.restartCodexAfterAccountChange()
+        XCTAssertNil(store.snapshot)
+        XCTAssertNil(store.lastQuotaCheckAt)
+        XCTAssertNil(store.lastQuotaChangeAt)
+        XCTAssertNil(store.scheduledResetRefreshDate)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: f.cacheFileURL.path))
+        XCTAssertFalse(store.accountCacheClearFailed)
+        XCTAssertTrue(store.quotaTrends(for: snapshots[1].defaultBucket).isEmpty)
+        await usage.releaseOne(tokens: 321)
+        await fetcher.releaseOne()
+        try await waitForRequestCount(4, fetcher: fetcher)
+        XCTAssertNil(store.snapshot)
+        XCTAssertNil(store.usageStore.snapshot)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: f.cacheFileURL.path))
+        await fetcher.releaseOne()
+        try await waitForRefreshToFinish(store)
+        XCTAssertEqual(store.snapshot?.fetchedAt, snapshots[3].fetchedAt)
+        XCTAssertEqual(store.quotaTrends(for: store.viewedBucket)[.weekly]?.samples.count, 1)
+        XCTAssertNil(store.lastQuotaChangeAt)
+        XCTAssertEqual(f.preferences.menuBarQuotaSelection, .defaultBucket(.weekly))
+        let modes = await fetcher.requestedModes()
+        let concurrency = await fetcher.maximumConcurrentRequests()
+        XCTAssertEqual(modes, Array(repeating: .quotaOnly, count: 4))
+        XCTAssertEqual(concurrency, 1)
+        XCTAssertEqual(notices.deliveries, 0)
+    }
+
+    func testManualAccountChangeCannotGrantAccessOrEnableAMonitor() async throws {
+        let fetcher = GatedRecordingFetcher(outcomes: [])
+        let f = try makeStoreFixture(fetcher: fetcher, selection: .automatic, hasChosenIdentityMode: false)
+        defer { f.store.shutdown() }
+        f.store.restartCodexAfterAccountChange()
+        XCTAssertFalse(f.preferences.hasChosenIdentityMode)
+        XCTAssertFalse(f.store.isRefreshing)
+        f.store.setMonitoringEnabled(false, for: .codex)
+        f.preferences.hasChosenIdentityMode = true
+        f.store.restartCodexAfterAccountChange()
+        XCTAssertFalse(f.preferences.codexMonitoringEnabled)
+        XCTAssertFalse(f.store.isRefreshing)
+        let attempts = await fetcher.requestCount()
+        XCTAssertEqual(attempts, 0)
+    }
+
     func testPaceRequiresLiveDataAndCannotCrossAccountFailureOrDisable() async throws {
         let start = Date().addingTimeInterval(-2_400)
         let first = AccountSummary(type: "chatgpt", email: "first@example.com", planType: "pro")
@@ -41,6 +114,8 @@ final class AppStoreTests: XCTestCase {
             let trend = store.quotaTrends(for: store.viewedBucket)[.weekly]
             XCTAssertEqual(trend?.samples.count ?? 0, step.samples, "Step \(index + 1)")
             if case let .success(report) = step.outcome {
+                XCTAssertEqual(store.accountCheckPending, report.account == nil || report.accountReadIssue != nil)
+                if step.samples <= 1 { XCTAssertNil(store.lastQuotaChangeAt) }
                 let reset = try XCTUnwrap(report.defaultBucket?.window(.weekly)?.resetsAt)
                 XCTAssertEqual(store.scheduledResetRefreshDate, reset.addingTimeInterval(RefreshPolicy.quotaResetDelay))
                 if let trend { XCTAssertEqual(trend.reset, reset) }

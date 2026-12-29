@@ -2,6 +2,22 @@ import XCTest
 @testable import Codex94
 
 final class SnapshotCacheTests: XCTestCase {
+    func testExplicitDiscardOnlyRemovesRecognizedOwnedQuota() throws {
+        let root = try makeTemporaryDirectory()
+        let path = root.appendingPathComponent("snapshot.json")
+        let cache = SnapshotCache(fileURL: path)
+        try cache.discardForAccountChange()
+        let invalid = Data("unrecognized".utf8)
+        try invalid.write(to: path)
+        XCTAssertThrowsError(try cache.discardForAccountChange())
+        XCTAssertEqual(try Data(contentsOf: path), invalid)
+        let link = root.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: path)
+        XCTAssertThrowsError(try SnapshotCache(fileURL: link).discardForAccountChange())
+        XCTAssertEqual(try Data(contentsOf: path), invalid)
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: link.path), path.path)
+    }
+
     func testAccountReadFailureIsEphemeralAndClearedForQuotaOnly() throws {
         let directory = try makeTemporaryDirectory()
         let cache = SnapshotCache(fileURL: directory.appendingPathComponent("quota.json"))
@@ -14,13 +30,15 @@ final class SnapshotCacheTests: XCTestCase {
             fetchedAt: Date(timeIntervalSince1970: 1_900_000_000),
             account: nil,
             codex: nil,
-            accountReadIssue: .requestTimedOut
+            accountReadIssue: .requestTimedOut, unsupportedWindowMinutes: 60
         )
 
         try cache.save(snapshot)
         let restored = try XCTUnwrap(cache.load())
         XCTAssertEqual(restored.buckets, snapshot.buckets)
         XCTAssertNil(restored.accountReadIssue)
+        XCTAssertNil(restored.unsupportedWindowMinutes)
+        XCTAssertEqual(snapshot.removingAccount().unsupportedWindowMinutes, 60)
         let object = try XCTUnwrap(JSONSerialization.jsonObject(
             with: Data(contentsOf: cache.fileURL)
         ) as? [String: Any])

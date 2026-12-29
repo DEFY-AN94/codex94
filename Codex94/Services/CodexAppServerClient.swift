@@ -488,6 +488,7 @@ enum RateLimitsParser {
         }
 
         var bucketsByID: [String: QuotaBucketSnapshot] = [:]
+        var unsupportedMinutes = legacyLimits.flatMap(unsupportedWindow)
         if let limitsByID = limitsResult["rateLimitsByLimitId"] as? [String: Any] {
             for mapKey in limitsByID.keys.sorted() {
                 guard let rawLimits = limitsByID[mapKey] as? [String: Any] else { continue }
@@ -495,6 +496,7 @@ enum RateLimitsParser {
                     continue
                 }
                 bucketsByID[mapKey] = bucket(from: rawLimits, limitID: mapKey)
+                if unsupportedMinutes == nil { unsupportedMinutes = unsupportedWindow(in: rawLimits) }
             }
         }
 
@@ -521,10 +523,6 @@ enum RateLimitsParser {
         bucketsByID = bucketsByID.filter {
             $0.key == defaultLimitID || !$0.value.windows.isEmpty
         }
-        guard bucketsByID.values.contains(where: { !$0.windows.isEmpty }) else {
-            throw ConnectionIssue.quotaUnavailable
-        }
-
         let buckets = bucketsByID.values
             .map { bucket in
                 QuotaBucketSnapshot(
@@ -548,10 +546,11 @@ enum RateLimitsParser {
             account: account,
             codex: executable,
             resetCreditsAvailableCount: resetCreditsAvailableCount(in: limitsResult),
-            accountReadIssue: accountReadIssue
+            accountReadIssue: accountReadIssue,
+            unsupportedWindowMinutes: unsupportedMinutes
         )
         guard snapshot.displayableBuckets.contains(where: { !$0.windows.isEmpty }) else {
-            throw ConnectionIssue.quotaUnavailable
+            throw unsupportedMinutes == nil ? ConnectionIssue.quotaUnavailable : .unsupportedQuotaWindow
         }
         return snapshot
     }
@@ -560,6 +559,18 @@ enum RateLimitsParser {
         guard let credits = result["rateLimitResetCredits"] as? [String: Any] else { return nil }
         // The server's total is authoritative; detail entries may be truncated.
         return StrictJSONInteger.nonnegative(credits["availableCount"])
+    }
+
+    /// A malformed field isn't evidence of a new window. Keep at most one
+    /// example duration even when several Codex buckets use new formats.
+    private static func unsupportedWindow(in limits: [String: Any]) -> Int? {
+        for case let window as [String: Any] in [limits["primary"], limits["secondary"]] {
+            guard let minutes = StrictJSONInteger.nonnegative(window["windowDurationMins"]),
+                  minutes > 0, kind(for: minutes) == nil,
+                  StrictJSONPercentage.value(window["usedPercent"]) != nil else { continue }
+            return minutes
+        }
+        return nil
     }
 
     static func classifiedWindows(in limits: [String: Any]) -> [QuotaWindowSnapshot] {

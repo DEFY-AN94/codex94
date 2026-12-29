@@ -155,7 +155,7 @@ extension ConnectionIssue {
             .connection
         case .initializationTimedOut, .requestTimedOut, .totalTimedOut,
              .serverExited, .malformedResponse, .responseTooLarge,
-             .serverError, .missingResult, .quotaUnavailable, .cacheFailure,
+             .serverError, .missingResult, .quotaUnavailable, .unsupportedQuotaWindow, .cacheFailure,
              .unknown:
             .diagnostics
         }

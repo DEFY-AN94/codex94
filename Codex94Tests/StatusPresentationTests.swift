@@ -73,11 +73,13 @@ final class StatusPresentationTests: XCTestCase {
             (.serverError, .diagnostics),
             (.missingResult, .diagnostics),
             (.quotaUnavailable, .diagnostics),
+            (.unsupportedQuotaWindow, .diagnostics),
             (.cacheFailure, .diagnostics),
             (.unknown, .diagnostics)
         ]
 
-        XCTAssertEqual(Set(expectations.map { $0.0.rawValue }).count, 16)
+        XCTAssertEqual(expectations.count, ConnectionIssue.allCases.count)
+        XCTAssertEqual(Set(expectations.map { $0.0 }), Set(ConnectionIssue.allCases))
         for (issue, expectedDestination) in expectations {
             XCTAssertEqual(issue.recoveryDestination, expectedDestination, issue.rawValue)
         }

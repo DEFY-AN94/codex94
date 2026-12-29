@@ -13,6 +13,12 @@ final class AppStore: ObservableObject {
     @Published private(set) var hasFetchedLiveSnapshot = false
     @Published private(set) var nextRetryAt: Date?
     @Published private(set) var nextBackgroundRefreshAt: Date?
+    @Published private(set) var lastQuotaCheckAt: Date?
+    @Published private(set) var lastQuotaChangeAt: Date?
+    @Published private(set) var accountCacheClearFailed = false
+    var accountCheckPending: Bool {
+        preferences.identityMode == .quotaAndAccount && accountIdentityIsUnverified
+    }
 
     let preferences: PreferencesStore
     let usageStore: TokenUsageStore
@@ -212,33 +218,53 @@ final class AppStore: ObservableObject {
             configureQuotaResetRefresh()
             refresh(trigger: .preferenceChange)
         } else {
-            // Invalidate before cancelling so even a late transport result
-            // cannot repopulate state, cache, notifications or Token statistics.
-            invalidateConnectionContext()
-            pendingRefreshTrigger = nil
             cancelBackgroundRefresh()
-            clearQuotaResetRefreshState()
-            let retiringRefresh = refreshTask
-            retiringRefresh?.cancel()
-            refreshTask = nil
-            activeRefreshStartedAt = nil
-            isRefreshing = false
-            hasFetchedLiveSnapshot = false
-            connectionState = .idle
-            lastIssue = nil
+            retireCodexContext()
             notificationController.configure(enabled: false)
-            // Transport teardown is bounded, but must not freeze the menu bar.
-            let fetcher = fetcher
-            let locator = locator
-            let previousStop = codexStopTask
-            codexStopTask = Task {
-                await previousStop?.value
-                await Task.detached(priority: .utility) {
-                    fetcher.cancelCurrentRequest()
-                    locator.cancelCurrentRequest()
-                }.value
-                await retiringRefresh?.value
-            }
+        }
+    }
+
+    /// An explicit user boundary also works in quota-only mode. It never logs
+    /// in, requests a different permission, or alters another provider.
+    func restartCodexAfterAccountChange() {
+        guard !isShuttingDown, preferences.codexMonitoringEnabled, preferences.hasChosenIdentityMode else { return }
+        retireCodexContext()
+        notificationController.configure(enabled: preferences.notifications.isEnabled)
+        snapshot = nil
+        viewedBucketID = nil
+        do {
+            try cache.discardForAccountChange()
+            accountCacheClearFailed = false
+        } catch {
+            accountCacheClearFailed = true
+        }
+        refresh(trigger: .preferenceChange)
+    }
+
+    private func retireCodexContext() {
+        // Invalidate before cancelling. Discovery and the old fetch must
+        // unwind before another request can capture a transport ticket.
+        invalidateConnectionContext()
+        pendingRefreshTrigger = nil
+        clearQuotaResetRefreshState()
+        let retiringRefresh = refreshTask
+        retiringRefresh?.cancel()
+        refreshTask = nil
+        activeRefreshStartedAt = nil
+        isRefreshing = false
+        hasFetchedLiveSnapshot = false
+        connectionState = .idle
+        lastIssue = nil
+        let fetcher = fetcher
+        let locator = locator
+        let previousStop = codexStopTask
+        codexStopTask = Task {
+            await previousStop?.value
+            await Task.detached(priority: .utility) {
+                fetcher.cancelCurrentRequest()
+                locator.cancelCurrentRequest()
+            }.value
+            await retiringRefresh?.value
         }
     }
 
@@ -518,6 +544,8 @@ final class AppStore: ObservableObject {
     private func invalidateConnectionContext() {
         connectionGeneration += 1
         paceHistory.reset()
+        lastQuotaCheckAt = nil
+        lastQuotaChangeAt = nil
         cancelAutomaticRetry()
         accountIdentityIsUnverified = false
         usageStore.reset()
@@ -576,7 +604,11 @@ final class AppStore: ObservableObject {
         accountIdentityIsUnverified = accountIsUnverified
         if accountChanged || identityAvailabilityChanged || accountIsUnverified || locatedCodex != located {
             paceHistory.reset()
+            lastQuotaChangeAt = nil
+        } else if lastQuotaCheckAt != nil, connectionState == .connected {
+            lastQuotaChangeAt = visibleSnapshot.lastObservedChange(from: snapshot, previous: lastQuotaChangeAt)
         }
+        lastQuotaCheckAt = Date()
         if !accountIsUnverified { paceHistory.observe(visibleSnapshot) }
         snapshot = visibleSnapshot
         hasFetchedLiveSnapshot = true
@@ -603,6 +635,7 @@ final class AppStore: ObservableObject {
             notificationController.deliver(notificationEvents, language: preferences.language)
         }
 
+        guard !accountCacheClearFailed else { return }
         do {
             try cache.save(visibleSnapshot)
         } catch {
@@ -612,6 +645,8 @@ final class AppStore: ObservableObject {
 
     private func applyFailure(_ issue: ConnectionIssue) {
         paceHistory.reset()
+        lastQuotaCheckAt = Date()
+        lastQuotaChangeAt = nil
         if issue == .notLoggedIn { usageStore.reset() }
         lastIssue = issue
         if let lastSuccess = snapshot?.fetchedAt {
