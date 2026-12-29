@@ -168,6 +168,19 @@ if [[ -n "$forbidden_matches" ]]; then
   exit 1
 fi
 
+# The independent Windows experiment has no update client or other network
+# exception. Keep the credential boundary separate from the macOS allowlist.
+if [[ -d windows/QuotaProbe ]]; then
+  probe_matches="$(scan_matches "Windows probe scan could not be completed" \
+    rg -l --glob '*.cs' -e "$FORBIDDEN" \
+      -e 'System[.]Net|HttpClient|WebRequest|WebClient|TcpClient|ClientWebSocket|CredRead|ProtectedData|account/read|account/usage/read' \
+      windows/QuotaProbe)"
+  if [[ -n "$probe_matches" ]]; then
+    echo "Security check failed: prohibited Windows probe data source." >&2
+    exit 1
+  fi
+fi
+
 # Git administration is a directory in a checkout and a pointer file in a
 # linked worktree. Neither form is source content.
 current_secret_matches="$(

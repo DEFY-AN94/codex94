@@ -1,0 +1,60 @@
+# Windows 原生额度读取验证
+
+本目录是独立的 PowerShell 命令行实验。它只验证一次 Codex 共享额度读取，没有托盘、后台轮询、登录、Claude、统计或安装流程。它不链接 Mac App，也不进入 DMG。此前的离线托盘样例与此程序分开。
+
+## 本机验证
+
+选择 Windows 原生环境。在官方客户端中完成登录。请先确认你信任的本地 `codex.exe` 的实际位置和来源。仅安装桌面应用不保证 PowerShell 能找到独立 CLI。检查候选位置可用下列命令，此步骤不会运行 Codex。
+
+```powershell
+Get-Command codex.exe -CommandType Application -All | Select-Object -ExpandProperty Source
+```
+
+如果只有 `.cmd`、`.ps1` 包装脚本、应用执行别名、网络路径或 WSL 内的程序，请停止并检查官方客户端安装方式。不要把包装脚本改名。验证器只接受本地固定磁盘上、没有重解析点的绝对路径，文件名须为 `codex.exe`。本实验不选择其他配置目录，设置了 `CODEX_HOME` 时拒绝执行。路径和版本检查无法证明发行方身份。
+
+试验程序未签名，下载后应先核对独立提供的 SHA-256。若系统阻止运行，请保留系统保护。只有在愿意让已登录的官方 CLI 查询一次额度、且信任两个可执行文件时才执行最后一行。
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Codex94.QuotaProbe.exe
+.\Codex94.QuotaProbe.exe --help
+$codexExe = Read-Host 'Paste the verified absolute path to codex.exe, without quotes'
+.\Codex94.QuotaProbe.exe --read-once $codexExe
+```
+
+无参数或 `--help` 只显示用法。实时命令会在当前终端显示默认额度桶的剩余比例及 UTC 重置时间。请将终端输出留在本机。程序不保存结果，终端历史或录屏工具可能保留命令和输出。反馈只需 Windows 版本、架构、CLI 版本、成功与否和脱敏错误类别。不要提交真实额度、终端原文、路径、账号或配置。
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 帮助或读取完成，过期时间和服务限制仍须单独判断 |
+| 2 | 平台、参数、可执行文件或配置目录不适用 |
+| 3 | 子进程超时 |
+| 4 | 版本、响应、协议或可展示额度检查未通过 |
+| 5 | 其他本地执行错误 |
+| 130 | 已取消 |
+
+## 技术边界
+
+- 使用 [Windows 原生 Codex](https://learn.chatgpt.com/docs/windows/windows-sandbox) 和 [App Server 标准输入输出](https://learn.chatgpt.com/docs/app-server)。固定的版本检查通过后只启动一次 `-s read-only -a never app-server`，使用默认本地管道。依次发送 `initialize`、`initialized` 和 `account/rateLimits/read`。不启动对话，不执行模型任务，不申请工具批准。
+- 直接启动指定程序，不经过 shell。在独立空目录运行，子进程环境只保留 Windows 基本系统、用户目录与临时目录信息，搜索路径限于系统目录。官方 CLI 自己处理认证，可能联网。探针不直接打开登录文件、浏览器、凭据库、会话记录或 HTTP 接口。
+- 版本阶段限 5 秒，额度阶段限 22 秒。版本响应最多 256 字节，额度阶段标准输出累计上限 1 MiB，单次等待最多 64 帧。只接受匹配的整数响应 ID。错误使用固定文案，不输出原始响应、路径或子进程标准错误。关闭输入后仍未退出的客户端会被要求终止进程树。真实客户端的退出与后代清理仍需实机检查。
+- 优先使用与默认标识匹配的 `rateLimitsByLimitId` 条目，否则回退到单桶 `rateLimits`。不跨来源补齐字段。仅显示有效整数百分比和约五小时或每周的窗口。只有周额度也有效，未返回的窗口保持缺失。其他时长有单独提示。重置时间已到则不把之前的读数作为当前值。若返回 `ordinaryUsageAllowed=false`，显示套餐内用量受限的提示。百分比不保证某个具体请求一定可用。
+
+## 可复现检查
+
+使用 [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)，在本目录执行。Windows CI 将测试程序和探针发布到临时目录，使用测试宿主模拟两次启动。不会搜索或调用机器上真正的 Codex，也不需要账号。测试项目使用临时目录，不能在已有同名程序的目录内运行。
+
+```powershell
+$testDir = Join-Path $env:TEMP ("Codex94-Probe-" + [guid]::NewGuid())
+dotnet publish QuotaProbe.Tests -c Release -r win-x64 --self-contained true -o $testDir
+if ($LASTEXITCODE -eq 0) { & (Join-Path $testDir 'QuotaProbe.Tests.exe') }
+```
+
+在 macOS 或 Linux 上可将目标改为对应的 .NET 运行时标识并运行生成的 `QuotaProbe.Tests`。该部分验证合成协议、解析、子进程超时及取消。Windows 专有的路径检查和实际命令行入口只在 Windows 上测试。
+
+构建独立探针时，在 `windows` 下执行下面的命令。ARM64 设备可将目标改为 `win-arm64`。只有 x64 原生执行进入 Windows CI，ARM64 为交叉编译。
+
+```powershell
+dotnet publish QuotaProbe -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+
+合成验证不等于真实账号验收。Windows 桌面捆绑路径、真实登录、网络状态、代理、自定义 CLI 版本和 ARM64 实机行为均需另行核对。

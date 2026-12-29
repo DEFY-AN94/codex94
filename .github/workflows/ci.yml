@@ -13,6 +13,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  windows-probe:
+    name: Windows quota probe
+    runs-on: windows-2025
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify tested revision and .NET 10
+        run: |
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw "Unexpected revision" }
+          Write-Output "Tested commit SHA: $env:GITHUB_SHA"
+          if ((dotnet --version) -notlike '10.*') { throw "Expected .NET SDK 10" }
+      - name: Exercise the native app-server boundary with synthetic data
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP 'Codex94 Probe Tests'
+          dotnet publish QuotaProbe.Tests -c Release -r win-x64 --self-contained true -o $target
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $target 'QuotaProbe.Tests.exe')
+      - name: Build both Windows architectures without publishing artifacts
+        run: |
+          foreach ($rid in 'win-x64', 'win-arm64') {
+            $target = Join-Path $env:RUNNER_TEMP "Codex94Probe-$rid"
+            dotnet publish QuotaProbe -c Release -r $rid --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $target
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Test-Path -LiteralPath (Join-Path $target 'Codex94.QuotaProbe.exe') -PathType Leaf)) { throw "Missing probe" }
+          }
+
   test:
     runs-on: macos-15
     timeout-minutes: 20
