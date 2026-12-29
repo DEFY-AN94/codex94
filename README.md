@@ -7,9 +7,9 @@
 **See how much Codex and Claude Code quota is left and when it resets, right in your Mac menu bar.**
 Click for report age, or open the Dashboard to compare quota windows and Codex Token usage. No Dock icon required.
 
-[Download stable 4.3.1 (35) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.1/Codex94-4.3.1-macos-universal-unnotarized.dmg)
-· [SHA-256 checksum](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.1/Codex94-4.3.1-SHA256SUMS.txt)
-· [Verify and install](#installation) · [Source and release notes](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1)
+[Download stable 4.3.2 (36) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-macos-universal-unnotarized.dmg)
+· [SHA-256 checksum](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-SHA256SUMS.txt)
+· [Verify and install](#installation) · [Source and release notes](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)
 
 > The DMG is unsigned and unnotarized. The App has an ad-hoc signature only. Verify both files before opening.
 > Codex94 is independent and unofficial, with no affiliation, endorsement or sponsorship from OpenAI or Anthropic.
@@ -18,8 +18,8 @@ Click for report age, or open the Dashboard to compare quota windows and Codex T
 
 ## Getting started
 
-1. [Verify and install](#installation) Codex94. To monitor Codex, sign in with the official client. On first launch, choose **Quota only** or **Quota + account**.
-2. For Claude, turn on monitoring in **Dashboard → Services**. You can turn off Codex there. Codex94 reads existing Claude Code reports locally. Automatic CLI reads are off by default. The statusline connection is optional.
+1. [Verify and install](#installation) Codex94. To monitor Codex, sign in with the official client and choose **Quota only** or **Quota + account**. For Claude alone, open **Services** on first launch. You can choose a Codex mode later in **Dashboard → Connection**.
+2. In **Dashboard → Services**, enable Claude or turn off Codex. Codex94 reads existing Claude Code reports locally in the background. The statusline connection is optional. Opening Services leaves Codex permissions unchanged and automatic Claude CLI reads are off by default.
 3. Choose quota windows, layout and colors in **Display**. Keep a service visible in the floating strip or open **Token usage** for Codex charts and exports.
 
 | What you want to know | Where to look |
@@ -28,22 +28,19 @@ Click for report age, or open the Dashboard to compare quota windows and Codex T
 | How current is the data? | Report times in the popover and the Claude source-health card in Services |
 | Which days used the most tokens? | Codex bar and line charts, custom ranges and CSV / PNG exports |
 
-**In development · 4.3.2 (36)** addresses [the preview language issue #79](https://github.com/DEFY-AN94/codex94/issues/79),
-moves Claude local reads off the main thread and adds a Claude setup link on first launch.
-You can choose a Codex data mode in **Dashboard → Connection** after setting up Claude.
-Opening these pages leaves both Codex permissions and the Claude CLI switch unchanged.
-Overview charts recent quota readings. Both Overview and the popover can estimate whether quota will last until reset.
-The estimate needs at least three readings spanning ten minutes and two decreases totaling at least one percentage point.
-The estimate disappears when the latest report is ten minutes old. A change in the reported plan starts a new trend.
+### Quota trends
+
+Overview charts recent readings for the current session. Both Overview and the popover can estimate whether quota will last until reset.
+The estimate assumes a steady pace. It needs at least three readings over ten minutes or more, with two decreases totaling at least one percentage point.
+The estimate disappears when the latest report is ten minutes old. A detected account or plan change starts a new trend.
 Within a cycle, the trend tolerates a one-second shift in either direction from the first reported reset time.
-The estimate uses the latest reset time.
-The [4.3.2 changes](CHANGELOG.md#432---2026-12-29) are scheduled for 2026-12-29 (Australia/Melbourne).
-Stable downloads still point to 4.3.1 until publication.
-[Candidate acceptance checklist (Chinese)](docs/4.3.2-ACCEPTANCE.md)
+The estimate uses the latest reset time. Trends add no requests, notifications or saved history.
+
+[4.3.2 changes](CHANGELOG.md#432---2026-12-29) · [Verification record](docs/RELEASING.md#432-release-verification--2026-12-29)
 
 ## Screenshots
 
-**Codex alone** and **Codex with Claude Code** in the 4.3.2 (36) candidate.
+**Codex alone** and **Codex with Claude Code** during 4.3.2 (36) testing.
 These examples use synthetic quotas, reset dates and Token counts.
 [Capture details and previous versions](docs/images/readme/PROVENANCE.md)
 
@@ -78,7 +75,7 @@ The same seven days in both chart styles. May 15 has a reported zero.
 **Read local reports again** only rereads available data. Bridge activity does not renew a quota report.
 If a CLI format changes, consult the [compatibility evidence](docs/CLI_COMPATIBILITY.md) and share only redacted diagnostics.
 
-**Why is the setup preview in another language?** The 4.3.1 sheet can follow macOS. Cancel to leave settings unchanged.
+**Which language does setup use?** The Claude statusline preview follows your App language. Paths and commands stay literal. Cancel to leave settings unchanged.
 New connections require launching from `/Applications/Codex94.app` or `~/Applications/Codex94.app`.
 
 **Changing configuration or downgrading?** Before switching `CLAUDE_CONFIG_DIR`, launch with the original configuration
@@ -264,10 +261,10 @@ can start; repeated one-time clicks do not queue extra reads.
 ## Installation
 
 The published stable release is
-[`v4.3.1 (35)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1),
-released on **2026-11-18** (Australia/Melbourne), with a Universal 2 DMG and source
+[`v4.3.2 (36)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2),
+released on **2026-12-29** (Australia/Melbourne), with a Universal 2 DMG and source
 from the same annotated tag. The download and clone instructions below use
-that release; later documentation commits do not move its tag or replace assets.
+that release. Later documentation commits leave the tag and assets unchanged.
 
 The DMG is **unsigned and not notarized by Apple**. The app inside has only an
 ad-hoc Hardened Runtime signature, with no Apple Developer ID. SHA-256 and
@@ -299,27 +296,27 @@ precedence; an invalid manual choice is not silently bypassed.
 ### Install the Universal DMG
 
 Download both stable assets from the
-[`v4.3.1` release page](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1):
+[`v4.3.2` release page](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2):
 
-- `Codex94-4.3.1-macos-universal-unnotarized.dmg`
-- `Codex94-4.3.1-SHA256SUMS.txt`
+- `Codex94-4.3.2-macos-universal-unnotarized.dmg`
+- `Codex94-4.3.2-SHA256SUMS.txt`
 
 The DMG supports Apple Silicon (`arm64`) and Intel (`x86_64`) on macOS
 14 or later. Verify the checksum before opening it:
 
 ```bash
-shasum -a 256 -c Codex94-4.3.1-SHA256SUMS.txt
+shasum -a 256 -c Codex94-4.3.2-SHA256SUMS.txt
 ```
 
 If you have the GitHub CLI, verify that the exact DMG came from this
 repository's GitHub workflow and commit:
 
 ```bash
-gh attestation verify Codex94-4.3.1-macos-universal-unnotarized.dmg \
+gh attestation verify Codex94-4.3.2-macos-universal-unnotarized.dmg \
   -R DEFY-AN94/codex94 \
   --signer-workflow DEFY-AN94/codex94/.github/workflows/ci.yml \
   --source-ref refs/heads/main \
-  --source-digest bc17435e0492f6bc9ead8286dab7323236430a53 \
+  --source-digest 5cfb4ae67fd5cfb7f0b01c9dee2c4e5fef5ee336 \
   --deny-self-hosted-runners
 ```
 
@@ -343,7 +340,7 @@ This public repository needs no GitHub authentication. Clone the published
 stable source tag:
 
 ```bash
-git clone --branch v4.3.1 --depth 1 https://github.com/DEFY-AN94/codex94.git
+git clone --branch v4.3.2 --depth 1 https://github.com/DEFY-AN94/codex94.git
 ```
 
 Then build the selected tag:
