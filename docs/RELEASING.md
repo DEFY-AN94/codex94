@@ -1,7 +1,7 @@
 # Release workflow: source + technical-user DMG
 
-The published stable version is [`v4.3.1 (35)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1),
-released on 2026-11-18 (Australia/Melbourne). Later docs-only commits do not
+The published stable version is [`v4.3.2 (36)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2),
+released on 2026-12-29 (Australia/Melbourne). Later docs-only commits do not
 move its tag or regenerate its assets. Keep public download and source-clone
 instructions on the published release until a later publication is confirmed.
 
@@ -58,13 +58,13 @@ The live Codex weekly trend passed the scoped local check. The installed
 preview with mismatched languages, live popover forecast and a fresh Claude
 forecast remain outside that check. The previous connection was preserved.
 
-The planned release date for `4.3.2 (36)` is 2026-12-29 (Australia/Melbourne).
-The date change is documentation only. Keep public downloads on 4.3.1 until
-publication. The maintainer authorized the annotated tag and Latest Release.
-For this version, the existing installation may stand if the verified final
-DMG has valid provenance and its App matches the accepted installation file
-for file. Stop for review if it differs. First-launch Gatekeeper behavior
-remains unverified. No system security changes are authorized.
+The maintainer authorized an annotated tag and public Latest release of
+`4.3.2 (36)`, with the date set to 2026-12-29 (Australia/Melbourne).
+The date change affected documentation only. The maintainer accepted
+retaining the installed App conditional on file-for-file equality with the
+verified final package and valid build provenance. Those checks passed.
+First-launch Gatekeeper behavior remains unverified. See the
+[release verification](#432-release-verification--2026-12-29).
 
 If a regression appears, quit every copy and return to a verified 4.3.1
 at the same path. No settings or cache migration is required. Validate
@@ -2401,3 +2401,80 @@ Later documentation commits do not move the tag or replace release assets.
   source digest and hosted-runner policy.
 - Subsequent publication documentation updates stable links and records only.
   It does not move `v4.3.1`, change App/build inputs or regenerate assets.
+
+### 4.3.2 release verification — 2026-12-29
+
+[Release v4.3.2](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2) was published as
+Latest at `2026-12-29T05:40:57Z` (`2026-12-29 16:40:57` Australia/Melbourne).
+The GitHub Latest API returned the same release ID `501918313` as the verified draft.
+The public Latest link resolved to this tag. Both draft and prerelease flags
+are false. The App's update parser rejected the draft, then recognized the
+public version as an upgrade from 4.3.1 and resolved the Universal DMG link.
+
+#### Source and checks
+
+- [PR #83](https://github.com/DEFY-AN94/codex94/pull/83) dated the changelog after
+  [#82](https://github.com/DEFY-AN94/codex94/pull/82). The change was documentation only.
+  Its head `9f0098552be6c5d48845c0194e8f416b76a76377`,
+  [tested merge](https://github.com/DEFY-AN94/codex94/actions/runs/52380789349) `caeb33a096363c4a3b855a7118aaa4e649c1efd4`
+  and release commit `5cfb4ae67fd5cfb7f0b01c9dee2c4e5fef5ee336`
+  all have tree `4ad95a9bc9cdd1a29eb19b1a383b47d6ae8389a0`.
+- [Main CI](https://github.com/DEFY-AN94/codex94/actions/runs/52438686014) succeeded on
+  attempt 3 after retries for hosted Mac capacity. The
+  [release gate](https://github.com/DEFY-AN94/codex94/actions/runs/52438686014/job/162223368705)
+  ran 780 XCTest cases with 779 passes, one existing hosted key-window
+  skip and zero failures. All five synthetic UI scenarios and the
+  [DMG attestation job](https://github.com/DEFY-AN94/codex94/actions/runs/52438686014/job/162227397985)
+  passed. The package came from the two-file main artifact
+  `18111746178`.
+- The assistant inspected 55 synthetic PNGs (49 distinct) and 45 JSON reports.
+  All 43 recorded revisions matched the release commit. The 38 recorded
+  binary hashes were consistent within their scenarios. No blocking layout
+  issue or visible private data was found. Recovery used an instrumented App.
+  Keyboard focus and VoiceOver remain outside this evidence. See the
+  [scoped local acceptance](4.3.2-ACCEPTANCE.md) for live quota testing.
+
+**Swift CodeQL exception.** GitHub
+[cancelled the main Swift job](https://github.com/DEFY-AN94/codex94/actions/runs/52438685017/job/162216027994)
+before it started because no hosted Mac was available. GitHub declined
+the managed workflow retries. The maintainer accepted the
+[successful Swift analysis on PR #83](https://github.com/DEFY-AN94/codex94/actions/runs/52380786121/job/162020485869)
+for this job alone because the two commits have the identical Git tree
+recorded above. The main Swift job remains cancelled. The Actions and
+Python analyses succeeded on the release commit.
+
+#### Tag and public downloads
+
+Annotated tag object `f24b3f34e63020afb2adf3f61efb8c98e8b5bd7f` was pushed
+individually. The remote tag and a fresh tag clone resolved to the frozen
+release commit and version 4.3.2 (36). GitHub's generated source ZIP and
+TAR each identified that commit. All 239 file contents and executable modes
+matched the Git tree in both archives.
+
+| Manual asset | GitHub ID | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| [Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-macos-universal-unnotarized.dmg) | `963060325` | 3952766 | `5c2960ed239e9b2f7d1bc6fa4d9ea05fc9b4dd13e29109318fd7cec0dd8c9290` |
+| [Checksum file](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-SHA256SUMS.txt) | `963060320` | 112 | `a03f785b7dd777a1d8114f683465c0215736a1204d55d8f6c764e58b7b46d7e1` |
+
+The draft was downloaded by asset ID through the authenticated GitHub API.
+The browser session had no access to the draft. The draft and anonymous
+public downloads matched the two original CI files byte for byte and
+matched GitHub's API digests. The checksum file records the DMG hash.
+Its own digest appears separately above.
+[Build provenance](https://github.com/DEFY-AN94/codex94/attestations/88181794) verified
+the DMG against `.github/workflows/ci.yml`, `refs/heads/main` and the frozen
+commit with self-hosted runners disallowed. The checksum file has no
+separate attestation.
+
+The unsigned, unnotarized DMG passed the two-entry payload check. The App
+passed arm64 and x86_64, version, ad-hoc signature, Hardened Runtime and
+no-entitlement checks. Its executable SHA-256 is
+`017a5029a3aebb508d260dcf9ffafa806be7440ccadf370c55ff7a812e15bcc9`.
+All eight files matched the previously accepted installation. With maintainer
+approval, the installed App was retained without replacement or relaunch.
+Neither downloaded DMG carried a quarantine attribute. First-launch
+Gatekeeper behavior remains unverified. No quarantine attributes
+or system security settings were changed.
+
+Later documentation commits can advance main. The tag and both published
+files remain tied to the frozen release commit.

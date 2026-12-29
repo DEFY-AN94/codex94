@@ -2,11 +2,11 @@
 
 Codex94 is a macOS utility. It has no analytics, advertising, telemetry upload,
 crash-reporting SDK, system profiling, or Codex94-operated server. The published
-stable version is [`v4.3.1 (35)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1),
-released on 2026-11-18 (Australia/Melbourne). It includes the user-triggered
+stable version is [`v4.3.2 (36)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2),
+released on 2026-12-29 (Australia/Melbourne). It includes the user-triggered
 public GitHub release check described below, without automatic installation.
 
-## 4.3.2 candidate — quota trends
+## 4.3.2 — quota trends
 
 The optional services use existing observations for an in-memory chart and
 a rough forecast. Each series holds at most 61 timestamps and remaining

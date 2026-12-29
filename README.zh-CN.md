@@ -7,9 +7,9 @@
 **在 Mac 菜单栏查看 Codex 和 Claude Code 还剩多少额度、何时重置。**
 点击菜单栏图标即可查看报告时间，打开仪表盘可对比各个额度窗口和 Codex Token 用量。无需常驻 Dock。
 
-[下载稳定版 4.3.1 (35) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.1/Codex94-4.3.1-macos-universal-unnotarized.dmg)
-· [下载 SHA-256 校验文件](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.1/Codex94-4.3.1-SHA256SUMS.txt)
-· [核验与安装](#安装) · [源码与发布记录](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1)
+[下载稳定版 4.3.2 (36) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-macos-universal-unnotarized.dmg)
+· [下载 SHA-256 校验文件](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-SHA256SUMS.txt)
+· [核验与安装](#安装) · [源码与发布记录](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)
 
 > DMG 未签名、未经过 Apple 公证，内部 App 仅为 ad-hoc 签名。请先核验文件，再决定是否打开。
 > 这是独立的非官方项目，与 OpenAI、Anthropic 无隶属关系，也未获其认可或赞助。
@@ -18,8 +18,8 @@
 
 ## 开始使用
 
-1. [核验并安装](#安装) Codex94。需要监控 Codex 时，先在官方客户端登录。首次打开 Codex94 可选择**仅额度**或**额度 + 账号信息**。
-2. 在 **仪表盘 → 服务** 中启用 Claude，也可以在这里关闭 Codex。默认读取 Claude Code 已有的本地报告。自动调用 CLI 默认关闭，状态栏连接可按需选择。
+1. [核验并安装](#安装) Codex94。需要监控 Codex 时，先在官方客户端登录，再选择**仅额度**或**额度 + 账号信息**。只用 Claude 时，首次打开可直接进入「服务」，稍后再到 **仪表盘 → 连接** 选择 Codex 数据模式。
+2. 在 **仪表盘 → 服务** 中启用 Claude 或关闭 Codex。Codex94 在后台读取 Claude Code 已有的本地报告，状态栏连接可按需选择。仅打开「服务」不会改变 Codex 权限，自动调用 Claude CLI 默认关闭。
 3. 在**显示**页选额度窗口、布局和颜色。用悬浮条常看指定服务，在 **Token 统计**查看 Codex 用量并导出图表。
 
 | 想了解什么 | 在哪里看 |
@@ -28,21 +28,19 @@
 | 数据是不是最新 | 弹出面板的报告时间，以及服务页的 Claude 来源健康卡 |
 | 哪天用得最多 | Codex Token 柱状图、折线图、自定义日期范围与 CSV / PNG 导出 |
 
-**开发中的 4.3.2 (36)** 修复了[连接预览语言问题 #79](https://github.com/DEFY-AN94/codex94/issues/79)，
-将 Claude 本地报告读取移到后台，首次打开时可直接进入 Claude 设置。
-设置完 Claude 后，可在**仪表盘 → 连接**选择 Codex 数据模式。
-只打开页面不会授予 Codex 权限，也不会开启 Claude 自动 CLI 读取。
-总览会显示本次运行期间的额度趋势。总览和弹出面板都可估算剩余额度能否用到下次重置。
-估算至少需要跨度达十分钟的三次观测，期间额度至少下降两次、共计一个百分点以上。
-最新报告已满十分钟时停止显示估算。报告中的套餐发生变化时，趋势从头计算。
-同一周期内，重置时间相对首份报告前后偏差不超过 1 秒时，趋势会保留。估算采用最新报告的重置时间。
-[4.3.2 更新](CHANGELOG.md#432---2026-12-29) 计划于 2026-12-29（墨尔本时间）发布。
-正式发布前，稳定版下载仍指向 4.3.1。
-[查看候选版验收清单](docs/4.3.2-ACCEPTANCE.md)
+### 额度趋势
+
+总览显示本次运行期间的额度变化。总览和弹出面板都可估算剩余额度能否用到下次重置。
+估算假定消耗速度保持不变，需要至少 3 份报告、跨度满 10 分钟，期间额度至少下降 2 次，合计不少于 1 个百分点。
+最新报告已满 10 分钟时停止显示估算。检测到账号或套餐变化时，趋势从头计算。
+同一周期内，重置时间相对首份报告前后偏差不超过 1 秒时，趋势会保留。
+估算采用最新报告的重置时间。趋势功能不会额外发起请求、发送通知或保存历史记录。
+
+[4.3.2 更新记录](CHANGELOG.md#432---2026-12-29) · [发布核验记录](docs/RELEASING.md#432-release-verification--2026-12-29)
 
 ## 界面截图
 
-以下为 4.3.2 (36) 候选版的**单服务面板**和**双服务面板**（英文）。
+以下是 4.3.2 (36) 测试期间的**单服务面板**和**双服务面板**（英文）。
 额度、重置日期和 Token 用量均为合成数据。
 [查看截图来源与历史版本](docs/images/readme/PROVENANCE.md)
 
@@ -77,7 +75,7 @@
 “重新读取本地报告”只重读已有数据，不能获取新的云端用量。桥接活动时间也不代表额度更新时间。
 如遇格式变化，请查看[兼容性记录](docs/CLI_COMPATIBILITY.md)，只分享脱敏的诊断摘要。
 
-**连接预览为什么是英文？** 4.3.1 的预览可能跟随 macOS 语言。可取消预览而不更改设置。
+**连接预览使用哪种语言？** Claude 状态栏连接预览跟随 App 语言，路径和命令保持原样。取消预览不会更改设置。
 新建连接需从 `/Applications/Codex94.app` 或 `~/Applications/Codex94.app` 启动。
 
 **如何切换配置或回退？** 切换 `CLAUDE_CONFIG_DIR` 前，请用原配置启动，在服务页移除原连接，
@@ -210,9 +208,9 @@ Claude 监控每次只显示**一份已接受的报告**：
 
 ## 安装
 
-已发布稳定版为 [`v4.3.1 (35)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1)，
-于 **2026-11-18**（Australia/Melbourne）发布，提供 Universal 2 DMG 与同一个 annotated 标签
-的源码。下方下载和 clone 指令指向该版本；后续文档提交不会移动标签或替换已发布资产。
+已发布稳定版为 [`v4.3.2 (36)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)，
+于 **2026-12-29**（墨尔本时间）发布，提供 Universal 2 DMG 和同一附注标签的源码。
+下方下载链接和克隆命令都指向该版本。后续文档更新不会移动标签或替换已发布的文件。
 
 DMG **未签名，也未经过 Apple 公证**。内部 App 只有 ad-hoc Hardened Runtime 签名，
 没有 Apple Developer ID；SHA-256 与 GitHub artifact attestation 不会改变其 Apple 信任状态。
@@ -238,27 +236,27 @@ Codex94 可以使用 `/Applications/ChatGPT.app` 或 `/Applications/Codex.app`
 
 ### 安装 Universal DMG
 
-请从 [`v4.3.1` Release 页面](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1)
+请从 [`v4.3.2` Release 页面](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)
 下载以下两个正式资产：
 
-- `Codex94-4.3.1-macos-universal-unnotarized.dmg`
-- `Codex94-4.3.1-SHA256SUMS.txt`
+- `Codex94-4.3.2-macos-universal-unnotarized.dmg`
+- `Codex94-4.3.2-SHA256SUMS.txt`
 
 DMG 支持 Apple Silicon（`arm64`）与 Intel（`x86_64`），最低系统为 macOS 14。
 打开前先验证 checksum：
 
 ```bash
-shasum -a 256 -c Codex94-4.3.1-SHA256SUMS.txt
+shasum -a 256 -c Codex94-4.3.2-SHA256SUMS.txt
 ```
 
 如已安装 GitHub CLI，还可验证该 DMG 来自本仓库的 GitHub workflow 与提交：
 
 ```bash
-gh attestation verify Codex94-4.3.1-macos-universal-unnotarized.dmg \
+gh attestation verify Codex94-4.3.2-macos-universal-unnotarized.dmg \
   -R DEFY-AN94/codex94 \
   --signer-workflow DEFY-AN94/codex94/.github/workflows/ci.yml \
   --source-ref refs/heads/main \
-  --source-digest bc17435e0492f6bc9ead8286dab7323236430a53 \
+  --source-digest 5cfb4ae67fd5cfb7f0b01c9dee2c4e5fef5ee336 \
   --deny-self-hosted-runners
 ```
 
@@ -279,7 +277,7 @@ Attestation 只证明构建来源，不代表 Apple 签名、公证、恶意软�
 仓库公开，无需 GitHub 认证。Clone 当前已发布的稳定源码标签：
 
 ```bash
-git clone --branch v4.3.1 --depth 1 https://github.com/DEFY-AN94/codex94.git
+git clone --branch v4.3.2 --depth 1 https://github.com/DEFY-AN94/codex94.git
 ```
 
 然后构建所选标签：

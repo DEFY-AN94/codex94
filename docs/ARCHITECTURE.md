@@ -1,14 +1,14 @@
 # Component ownership and reuse
 
 This describes ownership and reuse constraints for the published
-[`4.3.1 (35)` release](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.1),
-published on 2026-11-18 (Australia/Melbourne). It includes the changes
+[`4.3.2 (36)` release](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2),
+published on 2026-12-29 (Australia/Melbourne). It includes the changes
 developed for the unpublished `4.1.8 (32)` candidate and retains the
 unpublished `4.0.2 (23)` work carried into 4.1.0.
 Test results and final package acceptance are separate evidence; this document
 defines component responsibilities, not a substitute for those records.
 
-## 4.3.2 candidate — observation and presentation
+## 4.3.2 — observation and presentation
 
 - `ClaudeLocalReadQueue` coalesces demand on the main actor. Production
   schedules the bounded Claude Code usage-cache read and decoding at utility
