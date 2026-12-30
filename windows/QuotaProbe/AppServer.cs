@@ -12,9 +12,10 @@ internal static class AppServer
     private static readonly JsonDocumentOptions JsonOptions = new() { AllowDuplicateProperties = false, MaxDepth = 32 };
 
     internal static async Task<Quota> ReadOnceAsync(string executable, string directory, CancellationToken token,
-                                                   TimeSpan? timeout = null)
+                                                   TimeSpan? timeout = null,
+                                                   CurrentCodexHome? home = null)
     {
-        await RunAsync(executable, directory, ["--version"], timeout ?? TimeSpan.FromSeconds(5), token,
+        await RunAsync(executable, directory, ["--version"], timeout ?? TimeSpan.FromSeconds(5), token, home,
             async (process, ct) => {
                 var bytes = await new Frames(process.StandardOutput.BaseStream, 256).NextAsync(ct);
                 if (!Regex.IsMatch(Utf8.GetString(bytes), @"\Acodex-cli [0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.+-]+)?\z",
@@ -28,7 +29,7 @@ internal static class AppServer
         // app-server's default transport is local stdio. No shell, TCP listener,
         // interactive approvals, account metadata, chat or version-dependent login flow.
         return await RunAsync(executable, directory, ["-s", "read-only", "-a", "never", "app-server"],
-            timeout ?? TimeSpan.FromSeconds(22), token, async (process, ct) => {
+            timeout ?? TimeSpan.FromSeconds(22), token, home, async (process, ct) => {
                 var frames = new Frames(process.StandardOutput.BaseStream, MaximumOutput);
                 var input = process.StandardInput;
                 input.NewLine = "\n";
@@ -45,7 +46,8 @@ internal static class AppServer
     }
 
     private static async Task<T> RunAsync<T>(string exe, string directory, string[] args, TimeSpan timeout,
-                                             CancellationToken token, Func<Process, CancellationToken, Task<T>> read)
+                                             CancellationToken token, CurrentCodexHome? home,
+                                             Func<Process, CancellationToken, Task<T>> read)
     {
         var start = new ProcessStartInfo(exe) {
             WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true,
@@ -57,6 +59,7 @@ internal static class AppServer
         foreach (var key in new[] { "SystemRoot", "WINDIR", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "TEMP", "TMP" })
             if (Environment.GetEnvironmentVariable(key) is { Length: > 0 } value) start.Environment[key] = value;
         start.Environment["PATH"] = Environment.SystemDirectory;
+        home?.ApplyTo(start);
         token.ThrowIfCancellationRequested();
         using var process = Process.Start(start) ?? throw new ProbeException("Unable to start the CLI.");
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);

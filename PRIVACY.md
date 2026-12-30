@@ -20,6 +20,10 @@ when only quota is available and account changes can go undetected.
 
 The [Windows experiment](windows/README.md) prints the requested shared
 quota locally. The selected CLI can contact its service using its own login.
+Only with `--use-current-codex-home` does the probe pass the current process's
+validated `CODEX_HOME` to the CLI version check and the app-server process.
+The probe checks directory metadata without listing or opening the files
+inside. It does not print or save the home path or change the user's settings.
 The probe never requests account details, parses identity, starts a model
 turn or saves results. Shell history and terminal recording can retain paths
 and output. Keep them private. Automated checks use only synthetic reports.

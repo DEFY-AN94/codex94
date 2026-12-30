@@ -59,6 +59,10 @@ during this run. The action leaves login, connection and CLI settings unchanged.
 
 Windows validation is separate from the macOS download. It has no background
 monitoring, automatic discovery or access to stored login credentials.
+If your terminal already sets a nonempty `CODEX_HOME`, the probe stops by
+default. After verifying that directory, add `--use-current-codex-home` to
+use it for one read. If the selected directory is missing or invalid, the
+probe stops without falling back to the default login.
 
 ## Screenshots
 
@@ -171,8 +175,8 @@ in the [release records](docs/RELEASING.md).
 
 - Read quota through the local Codex CLI. **Quota only** omits account details;
   **Quota + account** requests optional identity after quota, so a slow identity
-  read does not discard valid quota. Monitoring uses the current Codex login;
-  multi-account management and alternate `CODEX_HOME` directories are not supported.
+  read does not discard valid quota. The Mac app monitors the current Codex
+  login. It does not manage multiple accounts or alternate `CODEX_HOME` directories.
 - Refresh at launch and at the selected **1, 5, 15 or 30 minute** interval.
   Opening a connected popover reuses successful data less than 60 seconds old.
   Manual refresh remains available, and concurrent requests share one read.

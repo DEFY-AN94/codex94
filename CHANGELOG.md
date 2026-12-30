@@ -9,7 +9,7 @@ below applies only to its recorded version and does not validate later releases.
 ## 4.3.3 - Unreleased
 
 Candidate `4.3.3 (37)`. The published download remains 4.3.2 (36).
-[Manual acceptance](docs/4.3.3-ACCEPTANCE.md) is pending.
+See the [acceptance checklist](docs/4.3.3-ACCEPTANCE.md) for platform-specific checks.
 
 ### Added
 
@@ -36,6 +36,9 @@ Candidate `4.3.3 (37)`. The published download remains 4.3.2 (36).
 - Add an isolated [Windows command-line probe](windows/README.md) and a
   hosted Windows job with a synthetic app-server. Windows builds are separate
   from the macOS App, release gate and distribution assets.
+- Allow one explicit Windows read using the terminal's existing `CODEX_HOME`
+  with `--use-current-codex-home`. A nonempty override still blocks the default
+  command. An invalid selection stops before the CLI starts.
 - Allow slower startup for newly created synthetic app-server executables.
   Explicit timeout checks and all production budgets remain unchanged.
 

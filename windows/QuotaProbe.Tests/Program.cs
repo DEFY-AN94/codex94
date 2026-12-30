@@ -101,6 +101,8 @@ internal static class Program
         var host = AppContext.BaseDirectory;
         var probe = Path.Combine(host, "Codex94.QuotaProbe.exe");
         var fake = Path.Combine(host, "codex.exe");
+        // The first (default-home) launch must never use another run's markers.
+        if (Path.Exists(SyntheticHome)) throw new InvalidOperationException("Fixture already exists");
         File.Copy(self, fake, overwrite: false);
         try
         {
@@ -122,8 +124,80 @@ internal static class Program
             Check(result.Contains("Weekly") && result.Contains("73% remaining"), "Native projection");
             Check(!result.Contains(Sentinel) && !result.Contains(host), "Native output privacy");
             Console.WriteLine("Windows --read-once passed using the synthetic native test apphost.");
+            int baseline = assertions;
+            await CheckCurrentHome(probe, fake);
+            Console.WriteLine($"Current home checks passed: {assertions - baseline} assertions.");
         }
         finally { File.Delete(fake); }
+    }
+
+    private const string HomeFlag = "--use-current-codex-home";
+    private static string SyntheticHome => Path.Combine(AppContext.BaseDirectory, Sentinel + " 中文 home");
+
+    private static async Task CheckCurrentHome(string probe, string fake)
+    {
+        string home = SyntheticHome;
+        if (Path.Exists(home)) throw new InvalidOperationException("Fixture already exists");
+        Directory.CreateDirectory(home);
+        string version = Path.Combine(home, "version");
+        string server = Path.Combine(home, "server");
+        try
+        {
+            await Run(home, optIn: false, success: false);
+            await Run(null, optIn: true, success: false);
+            string root = Path.GetPathRoot(home)!;
+            foreach (string invalid in new[] {
+                "", " ", Sentinel, root[..2] + Sentinel, @"\" + Sentinel, root, fake,
+                Path.Combine(home, "missing"), home + ":stream", home + @"\.",
+                home + @"\..\候选", home + @"\..\" + Path.GetFileName(home),
+                home + " ", home + ".", home + @"\NUL.txt", home + @"\COM1",
+                @"\\invalid.example\share\" + Sentinel, @"\\?\" + home, @"\\.\" + home,
+                home.Replace('\\', '/'), home + @"\\child"
+            }) await Run(invalid, optIn: true, success: false);
+            await Run(home, optIn: true, success: false, extra: home);
+            await Run(home, optIn: true, success: false, extra: HomeFlag);
+            await Run(home, optIn: true, success: true);
+        }
+        finally
+        {
+            File.Delete(version);
+            File.Delete(server);
+            Directory.Delete(home);
+        }
+
+        async Task Run(string? value, bool optIn, bool success, string? extra = null)
+        {
+            var start = new ProcessStartInfo(probe)
+            {
+                UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
+            };
+            start.ArgumentList.Add("--read-once");
+            start.ArgumentList.Add(fake);
+            if (optIn) start.ArgumentList.Add(HomeFlag);
+            if (extra != null) start.ArgumentList.Add(extra);
+            if (value == null) start.Environment.Remove("CODEX_HOME");
+            else start.Environment["CODEX_HOME"] = value;
+            start.Environment["CODEX94_SYNTHETIC_ENV"] = Sentinel;
+
+            using var child = Process.Start(start)!;
+            var stdout = child.StandardOutput.ReadToEndAsync();
+            var stderr = child.StandardError.ReadToEndAsync();
+            try { await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(35)); }
+            finally { if (!child.HasExited) child.Kill(entireProcessTree: true); }
+            string output = await stdout, error = await stderr;
+            Check(child.ExitCode == (success ? 0 : 2), "Home selection exit");
+            Check(File.Exists(version) == success && File.Exists(server) == success, "Home propagation");
+            Check(!(output + error).Contains(Sentinel) && !(output + error).Contains(AppContext.BaseDirectory)
+                  && !(output + error).Contains("invalid.example"), "Home privacy");
+            if (success)
+                Check(error.Length == 0 && output.Contains("73% remaining"), "Synthetic read");
+            else if (extra == null)
+                Check(output.Length == 0 && error.Trim() == (optIn ? "A valid current local Codex home is required."
+                    : "Custom Codex homes require explicit opt-in."), "Fixed rejection");
+            else
+                Check(error.Length == 0 && output.Contains("Usage:"), "No path or duplicate flag accepted");
+        }
     }
 
     private static void CheckPathRules(string root)
@@ -179,6 +253,16 @@ internal static class Program
     {
         string name = Path.GetFileName(Environment.CurrentDirectory);
         bool commandTest = name.StartsWith("Codex94-probe-", StringComparison.Ordinal);
+        if (commandTest)
+        {
+            bool custom = Directory.Exists(SyntheticHome);
+            if (Environment.GetEnvironmentVariable("CODEX_HOME") != (custom ? SyntheticHome : null)) return 95;
+            if (custom)
+            {
+                string marker = args is ["--version"] ? "version" : "server";
+                using var file = File.Open(Path.Combine(SyntheticHome, marker), FileMode.CreateNew, FileAccess.Write);
+            }
+        }
         if (Environment.GetEnvironmentVariable("CODEX94_SYNTHETIC_ENV") != null) return 90;
         Console.OutputEncoding = new UTF8Encoding(false);
         if (args is ["--version"])
