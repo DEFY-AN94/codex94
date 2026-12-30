@@ -35,21 +35,40 @@ the maintainer explicitly authorizes a different order, as recorded for the
 
 ## 4.3.3 candidate scope
 
-Candidate `4.3.3 (37)` starts at `5ef2ea742542fe072832fdc410af448d4ddfc92e`.
-Scope covers forecast explanations, check and report timestamps, explicit
-account changes and unrecognized quota windows. The Windows quota probe has
-its own synthetic Windows job. It can use the current process's validated
-`CODEX_HOME` for one explicitly requested read. It adds no manual asset to
-the two-file Mac distribution.
+[PR #85](https://github.com/DEFY-AN94/codex94/pull/85) started from
+`5ef2ea742542fe072832fdc410af448d4ddfc92e`. Its head
+`c74860215dfe29b0fc725e79e834d5ac7e8c7410`, tested merge
+`873b5e2db308ffe237cb8a4c5af3b9a9e16b6c85` and squash commit
+`f9d727b275aaed6eed89b4692f00241952018e5f` share tree
+`1876334932a4fd7ace90df65412f7d1e2914e992`. The maintainer authorized
+the merge after [Mac and Windows acceptance](4.3.3-ACCEPTANCE.md).
+See the [4.3.3 changes](../CHANGELOG.md#433---2026-12-31).
 
-[PR #85](https://github.com/DEFY-AN94/codex94/pull/85) moved from Draft to
-Ready after the authorized Mac demonstration on `8590103`. The maintainer
-authorized the Windows compatibility update, its checks and one live Windows
-quota read on the updated revision. Record each revision's evidence using the
-[acceptance checklist](4.3.3-ACCEPTANCE.md). Keep the candidate unmerged.
-Final distribution acceptance remains pending.
-Preserve the [4.3.2 release](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)
-for rollback. The quota cache and connection formats are unchanged.
+The [candidate CI](https://github.com/DEFY-AN94/codex94/actions/runs/52740444361)
+passed on attempt 5 after retries for unassigned hosted Macs. The release
+gate ran 794 XCTest cases with one existing key-window skip and zero failures.
+All five synthetic UI scenarios passed. The review covered 55 images and
+45 reports. [CodeQL](https://github.com/DEFY-AN94/codex94/actions/runs/52740439435)
+reported no results for Actions, Python or Swift on the PR head. The Windows
+job passed 203 synthetic assertions on x64 and built both x64 and ARM64.
+
+The eight App files from artifact `18237059441` matched the installed
+candidate accepted on `8590103`. The executable SHA-256 was
+`ab08cb37ab4b38aa0cede468d9948f968da268759f9a8eb9992f6c590dc18bef`.
+The separate Windows command-line probe passed a single live x64 read
+using the explicitly selected current Codex home. It is available in
+source and adds no file to the two-asset macOS distribution.
+
+The planned release date for `4.3.3 (37)` is 2026-12-31 (Australia/Melbourne).
+Keep public downloads on 4.3.2 until publication. The maintainer authorized
+the date review, annotated tag, two-asset Draft, publication as Latest and
+a documentation follow-up. The existing installation may stand if the
+verified final DMG has valid provenance and all App files match the accepted
+installation. Stop for review if they differ. First-launch Gatekeeper
+behavior remains unverified. Do not change system security settings.
+
+For rollback use [4.3.2](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2).
+The quota cache and connection formats are unchanged.
 
 <a id="432-candidate--unreleased"></a>
 

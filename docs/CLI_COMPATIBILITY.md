@@ -21,6 +21,9 @@ experimental. Claude Code can change both its local file and terminal output.
 | [4.3.1 (35)](RELEASING.md#431-candidate-scope--unreleased) | Candidate acceptance | Claude Code | No live CLI read during acceptance. |
 | [4.3.2 (36)](4.3.2-ACCEPTANCE.md) | macOS 27.4, Apple silicon, 2026-12-28 (UTC+8) | Codex CLI 0.180.0-alpha.5.1 | Five quota and account reads succeeded. Overview kept the weekly trend across one-second reset shifts and updated the forecast. |
 | [4.3.2 (36)](4.3.2-ACCEPTANCE.md) | Same candidate and session | Claude Code, version unrecorded | Existing statusline connection retained. No live Claude CLI read or fresh Claude forecast tested. |
+| [4.3.3 (37)](4.3.3-ACCEPTANCE.md) | macOS, PR #85 candidate | Codex, version unrecorded | Paused the trend on an unverified account, then preserved weekly observations across one-second reset shifts. |
+| [4.3.3 (37)](4.3.3-ACCEPTANCE.md) | Same Mac session | Claude Code, version unrecorded | Rereading the local report preserved its timestamp. No live Claude CLI read. |
+| [4.3.3 Windows probe](../windows/README.md) | Windows 11 x64, separate command-line experiment | Codex CLI 0.180.0-alpha.5.1 | One explicit current-home read agreed with the official weekly remaining quota and reset within one second. Neither side supplied the five-hour window. |
 
 If Codex reports an unexpected response, check which executable was selected,
 the client version and the official client's login. If Claude output is
