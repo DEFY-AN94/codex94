@@ -38,7 +38,10 @@ The estimate uses the latest reset time. Trends add no requests, notifications o
 
 [4.3.2 changes](CHANGELOG.md#432---2026-12-29) · [Verification record](docs/RELEASING.md#432-release-verification--2026-12-29)
 
-### In development · 4.3.3 (37)
+### Release candidate · 4.3.3 (37)
+
+The [4.3.3 changes](CHANGELOG.md#433---2026-12-31) are scheduled for
+2026-12-31 (Australia/Melbourne). Stable downloads stay on 4.3.2 until publication.
 
 Overview and the popover explain missing forecasts, including sparse readings,
 little movement and old reports. The 15- and 30-minute refresh options explain
