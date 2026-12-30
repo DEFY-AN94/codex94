@@ -33,6 +33,24 @@ acceptance visible in the PR. Never mark Ready merely because CI is green unless
 the maintainer explicitly authorizes a different order, as recorded for the
 4.2.0 candidate below.
 
+## 4.3.3 candidate scope
+
+Candidate `4.3.3 (37)` starts at `5ef2ea742542fe072832fdc410af448d4ddfc92e`.
+Scope covers forecast explanations, check and report timestamps, explicit
+account changes and unrecognized quota windows. The Windows quota probe has
+its own synthetic Windows job. It can use the current process's validated
+`CODEX_HOME` for one explicitly requested read. It adds no manual asset to
+the two-file Mac distribution.
+
+[PR #85](https://github.com/DEFY-AN94/codex94/pull/85) moved from Draft to
+Ready after the authorized Mac demonstration on `8590103`. The maintainer
+authorized the Windows compatibility update, its checks and one live Windows
+quota read on the updated revision. Record each revision's evidence using the
+[acceptance checklist](4.3.3-ACCEPTANCE.md). Keep the candidate unmerged.
+Final distribution acceptance remains pending.
+Preserve the [4.3.2 release](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)
+for rollback. The quota cache and connection formats are unchanged.
+
 <a id="432-candidate--unreleased"></a>
 
 ## 4.3.2 candidate scope

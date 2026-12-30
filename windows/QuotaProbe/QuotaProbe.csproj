@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Codex94.QuotaProbe</AssemblyName>
+    <Version>0.1.0-preview.1</Version>
+    <Description>Experimental Windows one-shot quota reader for Codex94</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="QuotaProbe.Tests" />
+  </ItemGroup>
+</Project>

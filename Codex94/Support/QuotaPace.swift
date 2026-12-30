@@ -18,6 +18,18 @@ struct QuotaTrend: Equatable, Sendable {
         let exhaustion: Date?
     }
 
+    enum Assessment: Equatable, Sendable {
+        case collecting(count: Int, minutes: Int)
+        case noDecline, oneDecline, smallDecline, empty
+        case stale, waitingForResetReport, waitingForUpdate, clockMismatch
+        case ready(Estimate)
+
+        var estimate: Estimate? {
+            guard case let .ready(value) = self else { return nil }
+            return value
+        }
+    }
+
     // Compare with the first reset of the series so successive one-second
     // shifts cannot accumulate. Expiry and forecasts use the latest report.
     private var resetAnchor: Date
@@ -62,20 +74,32 @@ struct QuotaTrend: Equatable, Sendable {
         return age >= 0 && age < Self.maximumSampleAge
     }
 
-    /// Project from the report's timestamp, never from the time the UI was opened.
-    /// One burst, fractional rounding noise or flat data cannot establish a pace.
     func estimate(at now: Date) -> Estimate? {
-        guard isVisible(at: now), samples.count >= 3, span >= 600,
-              let first = samples.first, let last = samples.last, last.remaining > 0 else { return nil }
+        assessment(at: now).estimate
+    }
+
+    /// The explanation and the number must always come from the same decision.
+    /// Project from the report's timestamp, never from the time the UI was opened.
+    func assessment(at now: Date) -> Assessment {
+        guard now < reset else { return .waitingForResetReport }
+        guard let first = samples.first, let last = samples.last else { return .waitingForUpdate }
+        let age = now.timeIntervalSince(last.date)
+        guard age >= 0 else { return .clockMismatch }
+        guard age < Self.maximumSampleAge else { return .stale }
+        guard last.remaining > 0 else { return .empty }
+        guard samples.count >= 3, span >= 600 else {
+            return .collecting(count: samples.count, minutes: Int(span / 60))
+        }
+        let drops = zip(samples, samples.dropFirst()).count { $0.remaining > $1.remaining }
+        guard drops >= 2 else { return drops == 0 ? .noDecline : .oneDecline }
         let consumed = first.remaining - last.remaining
         // Subtracting fractional readings from 100 can put an exact
         // one-point change (35.4 to 36.4) just below the threshold.
-        guard consumed >= 1 - 100.0.ulp else { return nil }
-        let drops = zip(samples, samples.dropFirst()).count { $0.remaining > $1.remaining }
-        guard drops >= 2 else { return nil }
+        guard consumed >= 1 - 100.0.ulp else { return .smallDecline }
         let exhaustion = last.date.addingTimeInterval(last.remaining * span / consumed)
-        guard exhaustion > now else { return nil }
-        return Estimate(pointsPerHour: consumed * 3_600 / span, exhaustion: exhaustion < reset ? exhaustion : nil)
+        guard exhaustion > now else { return .waitingForUpdate }
+        return .ready(Estimate(pointsPerHour: consumed * 3_600 / span,
+                               exhaustion: exhaustion < reset ? exhaustion : nil))
     }
 }
 

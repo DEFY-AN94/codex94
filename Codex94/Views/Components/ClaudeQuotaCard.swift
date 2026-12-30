@@ -43,7 +43,7 @@ struct ClaudeQuotaCard: View {
     var accentOverrides = StatusAccentOverrides()
     var compact = false
     var style: ProviderQuotaDisplayStyle = .card
-    var modelLimitVisibility: ClaudeModelLimitVisibility = .all
+    var popoverFable: Binding<Bool>? = nil
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -67,7 +67,10 @@ struct ClaudeQuotaCard: View {
                 style: style,
                 localCacheState: store.localCacheState,
                 historicalReport: store.historicalReport,
-                modelLimitVisibility: modelLimitVisibility, trends: store.quotaTrends
+                modelLimitVisibility: popoverFable.map { .popover(showFable: $0.wrappedValue) } ?? .all,
+                trends: store.quotaTrends, popoverFable: popoverFable,
+                awaitingAccountReport: store.awaitingAccountReport,
+                checkingLocalReports: store.isCheckingLocalReports, lastManualCheckAt: store.lastManualLocalCheckAt
             )
         }
     }
@@ -98,6 +101,10 @@ struct ClaudeQuotaCardContent: View {
     var historicalReport: ClaudeQuotaHistoryPresentation? = nil
     var modelLimitVisibility: ClaudeModelLimitVisibility = .all
     var trends: [QuotaWindowKind: QuotaTrend] = [:]
+    var popoverFable: Binding<Bool>? = nil
+    var awaitingAccountReport = false
+    var checkingLocalReports = false
+    var lastManualCheckAt: Date? = nil
 
     /// History is a separate surface, never a replacement for an active window.
     var displayedHistory: ClaudeQuotaHistoryPresentation? {
@@ -153,6 +160,7 @@ struct ClaudeQuotaCardContent: View {
     var statusKey: String? {
         guard isEnabled else { return nil }
         if isRefreshing { return "claude.refreshing" }
+        if checkingLocalReports { return "quota.checkingLocal" }
         if needsSourceConfirmation { return "claude.issue.sourceChanged" }
         if displayedHistory != nil && (issue == .staleData || issue == .noData) { return nil }
         if let issue = visibleIssue {
@@ -183,6 +191,7 @@ struct ClaudeQuotaCardContent: View {
     var emptyStateKey: String {
         guard isEnabled else { return "claude.monitoring.off" }
         if needsSourceConfirmation { return "claude.passive.confirmationRequired" }
+        if awaitingAccountReport { return "accountChange.waiting" }
         if hasStaleReport || passiveWindowsExpired { return "claude.passive.expiredEmpty" }
         if localCacheState == .unreadable { return "claude.localCache.unreadable" }
         if isCLIUsageEnabled, source == nil { return "claude.quota.empty" }
@@ -206,7 +215,7 @@ struct ClaudeQuotaCardContent: View {
             statusText: statusText, sourceTimeText: sourceTimeText,
             emptyText: LocalizedStringKey(emptyStateKey),
             refreshLabel: LocalizedStringKey(refreshTitleKey), detailsLabel: "claude.openSetup",
-            canRefresh: isEnabled && !isRefreshing, showsDetails: snapshot == nil || issue != nil,
+            canRefresh: isEnabled && !isRefreshing && !checkingLocalReports, showsDetails: snapshot == nil || issue != nil,
             language: language, now: now, palette: palette,
             refresh: refresh, openDetails: openSetup, timeZone: timeZone, compact: compact,
             style: style, explainsPassiveSource: displayedSource != .cliUsage,
@@ -215,7 +224,7 @@ struct ClaudeQuotaCardContent: View {
             sourceTimeHelp: sourceTimeHelpKey.map { LocalizedStringKey($0) },
             historicalReport: displayedHistory,
             sourceAgeText: reportAgeText,
-            modelLimitVisibility: modelLimitVisibility, trends: trends
+            modelLimitVisibility: modelLimitVisibility, trends: trends, popoverFable: popoverFable
         )
     }
 
@@ -232,12 +241,18 @@ struct ClaudeQuotaCardContent: View {
     }
 
     var reportAgeText: String? {
-        guard style == .terminal, let date = displayedHistory?.reportedAt ?? reportedAt else { return nil }
-        return StatusAccessibilityString.localized(
-            "claude.reportAge %@", arguments: [ClaudeQuotaHistoryFormatting.relativeAge(
-                since: date, now: now, language: language
-            )], language: language, bundle: .main
-        )
+        var parts: [String] = []
+        if let lastManualCheckAt, (0..<60).contains(now.timeIntervalSince(lastManualCheckAt)) {
+            parts.append(StatusAccessibilityString.localized("quota.checkedLocal", language: language, bundle: .main))
+        }
+        if let date = displayedHistory?.reportedAt ?? reportedAt, style == .terminal || !parts.isEmpty {
+            parts.append(StatusAccessibilityString.localized(
+                "claude.reportAge %@", arguments: [ClaudeQuotaHistoryFormatting.relativeAge(
+                    since: date, now: now, language: language
+                )], language: language, bundle: .main
+            ))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
 }
@@ -278,6 +293,7 @@ struct ProviderQuotaCardContent: View {
     var sourceAgeText: String? = nil
     var modelLimitVisibility: ClaudeModelLimitVisibility = .all
     var trends: [QuotaWindowKind: QuotaTrend] = [:]
+    var popoverFable: Binding<Bool>? = nil
 
     var displayedScopedLimits: [ProviderScopedLimit] {
         scopedLimits.filter { modelLimitVisibility.includes($0.id) }
@@ -305,6 +321,17 @@ struct ProviderQuotaCardContent: View {
                     }
                 }
                 Spacer(minLength: 8)
+                // Keep the switch above the rows it expands. Extra trend
+                // lines and model limits must not push it under the footer.
+                if isTerminal, provider == .claude, let popoverFable {
+                    Toggle("claude.popoverShowsFable", isOn: popoverFable)
+                        .toggleStyle(.switch)
+                        .controlSize(.mini)
+                        .font(.caption)
+                        .fixedSize()
+                        .help(Text("claude.popoverShowsFable.help"))
+                        .accessibilityIdentifier("claude-popover-shows-fable")
+                }
                 if badge != .none {
                     ConnectionBadgeView(badge: badge, color: palette.connectionBadgeColor(for: badge), size: 11)
                         .accessibilityHidden(true)
@@ -443,7 +470,10 @@ struct ProviderQuotaCardContent: View {
     private func pace(for window: QuotaWindowSnapshot) -> some View {
         if !usesCachedData, let trend = trends[window.kind] {
             QuotaPaceView(trend: trend, kind: window.kind, now: now, language: language,
-                          palette: palette, compact: compact || isTerminal)
+                          palette: palette, compact: compact || isTerminal,
+                          followingTrend: window.kind == .fiveHour ? trends[.weekly] : nil)
+        } else if !usesCachedData {
+            MissingPaceReason(window: window, now: now)
         }
     }
 

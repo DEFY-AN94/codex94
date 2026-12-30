@@ -72,6 +72,7 @@ struct OverviewView: View {
                     .accessibilityIdentifier("overview-connection-status")
                 }
 
+                CodexReadFeedback(store: store)
                 Divider()
 
                 ResetCreditsView(store: store)

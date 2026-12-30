@@ -6,6 +6,42 @@ set and installation instructions, see [README.md](README.md) or
 evidence lives in [docs/RELEASING.md](docs/RELEASING.md). Historical validation
 below applies only to its recorded version and does not validate later releases.
 
+## 4.3.3 - Unreleased
+
+Candidate `4.3.3 (37)`. The published download remains 4.3.2 (36).
+See the [acceptance checklist](docs/4.3.3-ACCEPTANCE.md) for platform-specific checks.
+
+### Added
+
+- Explain when a forecast needs more readings, additional decreases, a new
+  report, a reset time or a verified account. Show one shared sampling hint
+  in compact views when both windows are waiting for the same observations.
+- Separate the last check, original report and last observed change in the
+  default quota. Explain the effect of longer refresh intervals without
+  altering the current cadence or making additional requests.
+- Add a confirmed account-change action for each service. Discard old
+  observations, queued work and alert baselines. Codex also discards its
+  saved quota and in-memory Token statistics before one new read. Claude
+  waits for newer reports and requires confirmation of a new bridge report.
+- Distinguish unsupported positive Codex window durations from missing data.
+  Keep known windows eligible without treating unknown ones as current quota.
+
+### Fixed
+
+- Keep the Fable switch in the Claude popover header. Showing a model row
+  with forecast hints visible no longer pushes the switch below the viewport.
+
+### Engineering
+
+- Add an isolated [Windows command-line probe](windows/README.md) and a
+  hosted Windows job with a synthetic app-server. Windows builds are separate
+  from the macOS App, release gate and distribution assets.
+- Allow one explicit Windows read using the terminal's existing `CODEX_HOME`
+  with `--use-current-codex-home`. A nonempty override still blocks the default
+  command. An invalid selection stops before the CLI starts.
+- Allow slower startup for newly created synthetic app-server executables.
+  Explicit timeout checks and all production budgets remain unchanged.
+
 ## 4.3.2 - 2026-12-29
 
 [4.3.2 (36)](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)

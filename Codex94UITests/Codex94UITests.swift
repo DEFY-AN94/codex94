@@ -47,6 +47,8 @@ final class Codex94UITests: XCTestCase {
         let initialApplicationPID = try ownedApplicationPID()
         var popover = try currentPopover()
         try capture(popover, named: "popover-startup.png")
+        try require(identified("quota-pace-reason-weekly", in: popover).waitForExistence(timeout: 5),
+                    "The first weekly reading must explain why a forecast is pending")
         try assertStatusItemWidth(58)
         try assertNoRecoveryAction(in: popover)
         try require(!identified("menu-bar-quota-picker", in: popover).exists,
@@ -625,6 +627,9 @@ final class Codex94UITests: XCTestCase {
         }
         try require(elementText(identified("claude-health-data-state", in: dashboard)).contains("Cached report"),
                     "A parsed but old local report must remain visibly cached in source health")
+        try require(identified("claude-quota-checked", in: dashboard).waitForExistence(timeout: 5)
+                    && identified("claude-health-report-time", in: dashboard).exists,
+                    "A local check and the original report time must remain separate")
         popover = try openProviderPopover(service: "claude", marker: "claude-quota-section")
         try waitUntil("The cached Claude windows did not appear", timeout: 10) {
             self.identified("claude-quota-fiveHour", in: popover).exists
@@ -1404,8 +1409,14 @@ final class Codex94UITests: XCTestCase {
         for (index, enabled) in [true, false, true, false].enumerated() {
             let toggle = try uniqueIdentified("claude-popover-shows-fable", in: popover)
             try reveal(toggle, in: popover)
-            try require(toggle.isEnabled && toggle.isHittable,
-                        "The Fable option must be an interactive control inside the same popover")
+            // On macOS a scrolled-out switch can report isHittable at the
+            // same screen location as another control in the fixed footer.
+            let viewport = popover.scrollViews.firstMatch.frame.intersection(popover.frame)
+            let toggleFrame = toggle.frame
+            let firstQuota = identified(sharedPrefix + "fiveHour", in: popover)
+            try require(toggle.isEnabled && toggle.isHittable && !toggleFrame.isEmpty
+                        && viewport.contains(toggleFrame) && toggleFrame.maxY <= firstQuota.frame.minY,
+                        "The Fable switch must stay inside the Claude header above the expandable rows")
             try require(try ownedWindowNumber(popover) == originalWindowNumber,
                         "Each Fable click must target the original native popover window")
             toggle.click()

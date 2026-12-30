@@ -518,7 +518,7 @@ final class QuotaModelsTests: XCTestCase {
         XCTAssertEqual(windows.first?.windowMinutes, 301)
     }
 
-    func testParserThrowsWhenEveryWindowIsUnavailable() {
+    func testParserDistinguishesAValidUnsupportedWindowFromMissingQuota() {
         let result: [String: Any] = [
             "rateLimits": [
                 "limitId": "default-v2",
@@ -534,7 +534,35 @@ final class QuotaModelsTests: XCTestCase {
         ]
 
         XCTAssertThrowsError(try parse(result)) { error in
-            XCTAssertEqual(error as? ConnectionIssue, .quotaUnavailable)
+            XCTAssertEqual(error as? ConnectionIssue, .unsupportedQuotaWindow)
+        }
+        XCTAssertThrowsError(try parse(["rateLimits": ["secondary": NSNull()]])) {
+            XCTAssertEqual($0 as? ConnectionIssue, .quotaUnavailable)
+        }
+    }
+
+    func testUnrecognizedDurationsNeverBecomeSelectableQuotaOrGetLostInQuotaOnlyMode() throws {
+        for minutes in [15, 60] {
+            let snapshot = try parse([
+                "rateLimits": ["secondary": ["usedPercent": 18, "windowDurationMins": 10_080]],
+                "rateLimitsByLimitId": ["codex": [
+                    "primary": ["usedPercent": 99, "windowDurationMins": minutes]
+                ]]
+            ])
+            XCTAssertEqual(snapshot.removingAccount().unsupportedWindowMinutes, minutes)
+            XCTAssertEqual(snapshot.automaticResolvedWindow?.window.kind, .weekly)
+            XCTAssertEqual(snapshot.defaultBucket?.windows.count, 1)
+            XCTAssertEqual(snapshot.automaticResolvedWindow?.window.remainingPercent, 82)
+        }
+    }
+
+    func testMalformedNewWindowDoesNotTriggerCompatibilityNotice() throws {
+        for value: Any in [true, -1, 0, 60.5, "60", NSNull()] {
+            let snapshot = try parse(["rateLimits": [
+                "primary": ["usedPercent": 90, "windowDurationMins": value],
+                "secondary": ["usedPercent": 20, "windowDurationMins": 10_080]
+            ]])
+            XCTAssertNil(snapshot.unsupportedWindowMinutes)
         }
     }
 

@@ -1,6 +1,544 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "quota.checkedLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Checked local reports" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已检查本地报告" } }
+      }
+    },
+    "pace.firstShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Forecast pending · 1 of 3 readings" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "等待预测 · 已采集 1 份，至少需 3 份" } }
+      }
+    },
+    "pace.first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "First reading received. A forecast needs at least 3 readings spanning 10 min or more." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已采集首份报告。预测至少需 3 份报告，跨度满 10 分钟。" } }
+      }
+    },
+    "claude.localCache.status.beforeAccountChange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Local report predates the account change" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "本地报告早于本次账号切换" } }
+      }
+    },
+    "pace.progressShort %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forecast pending · %@ readings over %@ min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待预测 · 已采集 %@ 份，跨度 %@ 分钟"
+          }
+        }
+      }
+    },
+    "pace.progress %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ readings over %@ min. Need at least 3 readings spanning 10 min or more."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已采集 %@ 份，跨度 %@ 分钟。至少需 3 份且跨度满 10 分钟。"
+          }
+        }
+      }
+    },
+    "pace.requirements": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A forecast needs 3 readings spanning at least 10 minutes, with at least two drops totaling 1 percentage point or more. The latest report must be less than 10 minutes old."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预测至少需要 3 份报告，跨度满 10 分钟，至少下降 2 次且合计达到 1 个百分点。最新报告须在 10 分钟内。"
+          }
+        }
+      }
+    },
+    "pace.flat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No drop yet · no pace estimate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "额度尚未下降，暂不估算"
+          }
+        }
+      }
+    },
+    "pace.oneDrop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only one drop · waiting for another"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "额度只下降过一次，等待再次下降"
+          }
+        }
+      }
+    },
+    "pace.smallDrop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total drop under 1 percentage point"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累计下降不足 1 个百分点"
+          }
+        }
+      }
+    },
+    "pace.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report shows no quota left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告显示额度已用尽"
+          }
+        }
+      }
+    },
+    "pace.stale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report is at least 10 min old · estimate paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告已满 10 分钟，预测暂停"
+          }
+        }
+      }
+    },
+    "pace.clock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the clock · report is dated in the future"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告时间晚于当前时间，请检查系统时钟"
+          }
+        }
+      }
+    },
+    "pace.afterReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset time reached · waiting for a new report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已到重置时间，等待新报告"
+          }
+        }
+      }
+    },
+    "pace.awaitingUpdate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a new reading to estimate again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待新报告后再估算"
+          }
+        }
+      }
+    },
+    "pace.noReset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reset time · estimate unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺少重置时间，暂时无法预测"
+          }
+        }
+      }
+    },
+    "pace.accountPending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quota updated · account unverified, trend paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "额度已更新，账号尚未核实，趋势暂停"
+          }
+        }
+      }
+    },
+    "pace.interval15": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimates pause once the report is 10 minutes old. A shorter interval may help."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告满 10 分钟后会暂停预测。需要更连续的显示时，可选择较短间隔。"
+          }
+        }
+      }
+    },
+    "pace.interval30": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three readings may not fit within an hour. Estimates also pause at 10 minutes without a new report."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "间隔 30 分钟时，最近一小时可能凑不齐 3 份报告。报告满 10 分钟也会暂停预测。"
+          }
+        }
+      }
+    },
+    "quota.otherWindow %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also reported a %@ min window · excluded from forecasts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %@ 分钟窗口，未计入预测"
+          }
+        }
+      }
+    },
+    "error.unsupportedQuotaWindow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported quota window. Check the client version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "额度窗口暂不支持，请检查客户端版本。"
+          }
+        }
+      }
+    },
+    "quota.check.codex %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last Codex check · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次检查 Codex · %@"
+          }
+        }
+      }
+    },
+    "quota.check.claude %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local reports checked · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次检查本地报告 · %@"
+          }
+        }
+      }
+    },
+    "quota.checkingLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking local reports…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查本地报告…"
+          }
+        }
+      }
+    },
+    "quota.changed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last change observed in shared quota · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次观察到默认额度变化 · %@"
+          }
+        }
+      }
+    },
+    "accountChange.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After switching accounts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换账号后"
+          }
+        }
+      }
+    },
+    "accountChange.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I switched accounts…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我刚切换了账号…"
+          }
+        }
+      }
+    },
+    "accountChange.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start collecting new readings?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新采集额度？"
+          }
+        }
+      }
+    },
+    "accountChange.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "accountChange.restart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start over"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新采集"
+          }
+        }
+      }
+    },
+    "accountChange.codex": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After signing in to the new account in Codex, clear the saved Codex quota, trends, Token statistics and alert baseline, then check once using the current permissions. Login and settings stay unchanged."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 Codex 中切换账号。将清除本应用保存的 Codex 额度、趋势、Token 统计和提醒基线，并按现有权限检查一次。登录和设置保持不变。"
+          }
+        }
+      }
+    },
+    "accountChange.claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After switching in Claude Code, clear the displayed Claude reports, trends and alert baseline. Only newer reports will be accepted this run. This action checks local files without starting the CLI or changing the connection."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 Claude Code 中切换账号。将清除当前显示的 Claude 报告、趋势和提醒基线。本次运行只接受换号后的报告。此操作仅重读本地文件，不启动 CLI 或更改连接。"
+          }
+        }
+      }
+    },
+    "accountChange.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a newer Claude Code report after the account change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待切换账号后的新 Claude Code 报告"
+          }
+        }
+      }
+    },
+    "accountChange.cacheError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not clear the saved quota. The old cache could appear after relaunch. Check access before trying again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法清除保存的额度，重启后可能仍显示旧缓存。请检查访问权限后重试。"
+          }
+        }
+      }
+    },
     "pace.hourly %@": {
       "extractionState": "manual",
       "localizations": {

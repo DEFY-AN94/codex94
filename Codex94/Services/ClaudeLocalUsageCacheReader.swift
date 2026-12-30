@@ -12,6 +12,8 @@ enum ClaudeLocalUsageCacheState: String, Equatable, Sendable {
     /// fetched plan usage yet, the login ended, the layout changed, or a
     /// rewrite is in progress.
     case invalid
+    /// Valid bytes, but the report is older than an explicit account change.
+    case beforeAccountChange
     case valid
 }
 

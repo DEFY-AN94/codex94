@@ -127,6 +127,16 @@ class SecurityCheckFixtureTests(unittest.TestCase):
         self.write("Codex94/Services/Reader.swift", "// nothing\n")
         self.scan()
 
+    def test_windows_probe_has_no_network_or_account_access_exception(self):
+        path = "windows/QuotaProbe/AppServer.cs"
+        self.write(path, '"account/rateLimits/read"\n')
+        self.scan()
+        for marker in ["HttpClient", "System.Net.Sockets", "account/read", "account/usage/read",
+                       "CredRead", "ProtectedData", "auth" + ".json"]:
+            with self.subTest(marker=marker):
+                self.write(path, marker + "\n")
+                self.scan("prohibited Windows probe data source")
+
     def test_credentials_remain_rejected_in_current_tests(self):
         self.write("Codex94Tests/Fixture.swift", TOKEN + "\n")
         self.scan("possible committed credential or private key found")

@@ -6,6 +6,115 @@ import XCTest
 
 @MainActor
 final class ClaudeQuotaStoreTests: XCTestCase {
+    func testLocalInspectionAndActualChangeTimesStaySeparateFromReportTime() throws {
+        let f = try fixture(cliEnabled: false)
+        let start = f.clock.read()
+        let reset = start.addingTimeInterval(8_000)
+        try writeLocalCache(f, fiveHourUsed: 10, fetchedAt: start, resetAt: reset)
+        f.store.start()
+        f.clock.advance(120)
+        f.store.rereadPassiveSources()
+        let check = f.store.sourceHealth(at: f.clock.read())
+        XCTAssertEqual(check.lastLocalCheckAt, f.clock.read())
+        XCTAssertEqual(check.reportedAt, start)
+        XCTAssertNil(check.lastQuotaChangeAt)
+        XCTAssertFalse(check.checkingLocalReports)
+        let changed = f.clock.read()
+        try writeLocalCache(f, fiveHourUsed: 20, fetchedAt: changed, resetAt: reset)
+        f.store.rereadPassiveSources()
+        f.clock.advance(120)
+        try writeLocalCache(f, fiveHourUsed: 20, fetchedAt: f.clock.read(), resetAt: reset.addingTimeInterval(-1))
+        f.store.rereadPassiveSources()
+        XCTAssertEqual(f.store.lastQuotaChangeAt, changed)
+        XCTAssertEqual(f.store.reportedAt, f.clock.read())
+        f.clock.advance(60)
+        try writeLocalCache(f, fiveHourUsed: 80, fetchedAt: f.clock.read(), resetAt: reset,
+                            account: "00000000-0000-4000-8000-000000000002")
+        f.store.rereadPassiveSources()
+        XCTAssertNil(f.store.lastQuotaChangeAt)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
+    func testAccountRestartDropsPendingReadsAndDoesNotReselectOldFiles() throws {
+        let reads = ControlledLocalReads()
+        let f = try fixture(cliEnabled: false, localReadScheduler: reads.scheduler)
+        let date = f.clock.read()
+        let reset = date.addingTimeInterval(8_000)
+        try writeLocalCache(f, fiveHourUsed: 90, fetchedAt: date, resetAt: reset)
+        try f.cache.capture(passivePayload(session: 1, used: 88, reset: Int(reset.timeIntervalSince1970)), at: date)
+        let bytes = try Data(contentsOf: f.localCacheURL)
+        f.store.start()
+        reads.finish()
+        XCTAssertNotNil(f.store.snapshot)
+        f.store.readOnceWithCLI()
+        f.store.rereadPassiveSources()
+        f.store.restartAfterAccountChange()
+        XCTAssertTrue(f.store.isCheckingLocalReports)
+        XCTAssertNil(f.store.snapshot)
+        reads.finish() // cancelled one-shot inspection
+        XCTAssertNil(f.store.snapshot)
+        reads.finish() // new passive inspection
+        XCTAssertFalse(f.store.isCheckingLocalReports)
+        XCTAssertTrue(f.store.awaitingAccountReport)
+        XCTAssertNil(f.store.reportedAt)
+        XCTAssertNil(f.store.historicalReport)
+        XCTAssertTrue(f.store.quotaTrends.isEmpty)
+        XCTAssertNil(f.store.pendingPassiveConfirmationID)
+        XCTAssertEqual(f.store.localCacheState, .beforeAccountChange)
+        XCTAssertFalse(f.preferences.claudeCLIUsageEnabled)
+        XCTAssertEqual(try Data(contentsOf: f.localCacheURL), bytes)
+        f.store.stop()
+        f.store.start()
+        reads.finish()
+        XCTAssertNil(f.store.snapshot)
+        f.clock.advance(120)
+        try writeLocalCache(f, fiveHourUsed: 30, fetchedAt: f.clock.read(), resetAt: reset,
+                            account: "00000000-0000-4000-8000-000000000002")
+        f.store.rereadPassiveSources()
+        reads.finish()
+        XCTAssertFalse(f.store.awaitingAccountReport)
+        XCTAssertEqual(f.store.quotaTrends[.fiveHour]?.samples.count, 1)
+        XCTAssertEqual(f.store.snapshot?.defaultBucket?.window(.fiveHour)?.remainingPercent, 70)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
+    func testManualSwitchRetiresDelayedCLIAndRequiresANewBridgeConfirmation() async throws {
+        let f = try fixture(cliEnabled: false)
+        let date = f.clock.read()
+        let reset = Int(date.timeIntervalSince1970) + 7_200
+        try f.cache.capture(passivePayload(session: 1, used: 1, reset: reset), at: date)
+        f.store.start()
+        f.store.readOnceWithCLI()
+        try await wait { await f.fetcher.count() == 1 }
+        f.store.restartAfterAccountChange()
+        XCTAssertNil(f.store.reportedAt)
+        XCTAssertNil(f.store.pendingPassiveConfirmationID)
+        f.clock.advance(60)
+        await f.fetcher.complete(.success(report(at: f.clock.read(), used: 99)))
+        try await wait { !f.store.isRetiringCLI }
+        XCTAssertNil(f.store.snapshot)
+        XCTAssertNil(f.store.lastCLIReadAt)
+        try f.cache.capture(passivePayload(session: 1, used: 21, reset: reset), at: f.clock.read())
+        f.store.rereadPassiveSources()
+        XCTAssertNil(f.store.snapshot)
+        let id = try XCTUnwrap(f.store.pendingPassiveConfirmationID)
+        f.store.adoptPendingPassiveReport(expectedConfirmationID: id)
+        XCTAssertEqual(f.store.source, .statusline)
+        XCTAssertEqual(f.factoryCalls.read(), 1)
+    }
+
+    func testManualAccountResetNeverStartsOptionalAutomaticCLI() throws {
+        let f = try fixture(cliEnabled: true)
+        let date = f.clock.read()
+        try writeLocalCache(f, fiveHourUsed: 17, fetchedAt: date, resetAt: date.addingTimeInterval(3_600))
+        f.store.start()
+        f.store.restartAfterAccountChange()
+        f.store.rereadPassiveSources()
+        XCTAssertTrue(f.preferences.claudeCLIUsageEnabled)
+        XCTAssertTrue(f.store.awaitingAccountReport)
+        XCTAssertEqual(f.factoryCalls.read(), 0)
+    }
+
     func testPaceUsesReportTimeAndResetsOnAccountAndSourceChanges() throws {
         let f = try fixture(cliEnabled: false)
         let reset = f.clock.read().addingTimeInterval(8_000)

@@ -215,6 +215,9 @@ struct QuotaSnapshot: Equatable, Sendable {
     let codex: LocatedCodex?
     let resetCreditsAvailableCount: Int?
     let accountReadIssue: ConnectionIssue?
+    /// A compatibility hint for this response only. No additional quota values
+    /// enter the cache, selection, scheduler, trend or notification policy.
+    let unsupportedWindowMinutes: Int?
 
     init(
         buckets: [QuotaBucketSnapshot],
@@ -224,6 +227,7 @@ struct QuotaSnapshot: Equatable, Sendable {
         codex: LocatedCodex?,
         resetCreditsAvailableCount: Int? = nil,
         accountReadIssue: ConnectionIssue? = nil,
+        unsupportedWindowMinutes: Int? = nil,
         provider: QuotaProviderID = .codex
     ) {
         self.provider = provider
@@ -234,6 +238,7 @@ struct QuotaSnapshot: Equatable, Sendable {
         self.codex = codex
         self.resetCreditsAvailableCount = resetCreditsAvailableCount
         self.accountReadIssue = accountReadIssue
+        self.unsupportedWindowMinutes = unsupportedWindowMinutes
     }
 
     var defaultBucket: QuotaBucketSnapshot? {
@@ -242,6 +247,22 @@ struct QuotaSnapshot: Equatable, Sendable {
 
     var planType: String? {
         defaultBucket?.planType ?? account?.planType
+    }
+
+    /// Only compare percentages for matching windows. Reopening a view,
+    /// time passing or correcting a reset timestamp is not a usage change.
+    func lastObservedChange(from prior: QuotaSnapshot?, previous: Date?) -> Date? {
+        guard let prior, provider == prior.provider, defaultLimitID == prior.defaultLimitID,
+              fetchedAt >= prior.fetchedAt else { return nil }
+        guard let current = defaultBucket, let old = prior.defaultBucket,
+              current.planType == old.planType else { return nil }
+        for window in current.windows {
+            if let before = old.window(window.kind), before.windowMinutes == window.windowMinutes,
+               before.preciseRemainingPercent != window.preciseRemainingPercent {
+                return fetchedAt
+            }
+        }
+        return previous
     }
 
     var displayableBuckets: [QuotaBucketSnapshot] {
@@ -312,6 +333,7 @@ struct QuotaSnapshot: Equatable, Sendable {
             account: nil,
             codex: codex,
             resetCreditsAvailableCount: resetCreditsAvailableCount,
+            unsupportedWindowMinutes: unsupportedWindowMinutes,
             provider: provider
         )
     }
@@ -393,7 +415,7 @@ enum RefreshTrigger: String, Sendable {
     case automaticRetry
 }
 
-enum ConnectionIssue: String, Codable, Equatable, Sendable, LocalizedError {
+enum ConnectionIssue: String, Codable, CaseIterable, Equatable, Sendable, LocalizedError {
     case codexNotFound
     case codexNotExecutable
     case invalidCodexVersion
@@ -408,6 +430,7 @@ enum ConnectionIssue: String, Codable, Equatable, Sendable, LocalizedError {
     case missingResult
     case notLoggedIn
     case quotaUnavailable
+    case unsupportedQuotaWindow
     case cacheFailure
     case unknown
 

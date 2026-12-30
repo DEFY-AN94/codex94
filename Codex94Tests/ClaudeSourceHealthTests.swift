@@ -44,7 +44,9 @@ final class ClaudeSourceHealthTests: XCTestCase {
             isEnabled: false, acceptedReport: report(), at: instant,
             localCacheState: .valid, needsSourceConfirmation: true, pendingReportedAt: instant,
             isRefreshing: true, isRetiringCLI: true, canReadOnceWithCLI: true,
-            lastReadIssue: .timedOut, lastReadAt: instant
+            lastReadIssue: .timedOut, lastReadAt: instant,
+            lastLocalCheckAt: instant, lastQuotaChangeAt: instant,
+            checkingLocalReports: true, awaitingAccountReport: true
         )
         XCTAssertEqual(value.dataState, .disabled)
         XCTAssertEqual(value.operationState, .idle)
@@ -56,6 +58,10 @@ final class ClaudeSourceHealthTests: XCTestCase {
         XCTAssertFalse(value.canReadOnceWithCLI)
         XCTAssertNil(value.lastReadIssue)
         XCTAssertNil(value.lastReadAt)
+        XCTAssertNil(value.lastLocalCheckAt)
+        XCTAssertNil(value.lastQuotaChangeAt)
+        XCTAssertFalse(value.checkingLocalReports)
+        XCTAssertFalse(value.awaitingAccountReport)
         XCTAssertEqual(value.actions, [.openDiagnostics])
     }
 

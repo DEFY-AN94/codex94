@@ -1,5 +1,35 @@
 # Security
 
+## 4.3.3 candidate
+
+The Mac account-change controls retire pending work and clear the selected
+service's observation and alert context. For Codex, the saved quota is
+discarded only after a bounded, owner-checked decode and a second file stamp
+check. The operation never recursively removes a path. If validation or removal
+fails, the App reports the failure and avoids replacing that file during the
+current run until a successful retry. The Claude action neither writes to
+provider files nor starts a CLI session. It retains the existing confirmation
+and cooldown gates.
+
+The independent [Windows experiment](windows/README.md) requires an explicit
+native executable path and a one-shot request. Users must verify the chosen
+executable's provenance. An expected name and version cannot prove trust.
+Only the CLI handles login. The probe uses local standard streams, a bounded
+response reader, fixed arguments and deadlines. Remote requests, malformed
+frames and server errors cannot trigger tools or print the original payload.
+By default a nonempty `CODEX_HOME` blocks the read. The Windows-only
+`--use-current-codex-home` option selects the current process value once.
+It accepts no path argument and requires an existing absolute directory on a
+local fixed drive. The probe checks each path component for reparse points
+before launching the CLI. It rejects roots, relative paths, network and device
+paths, traversal and alternate data streams. Failure stops the read without
+selecting a different home. Only use a trusted directory whose contents and
+parents are under trusted control. A path check cannot establish that trust
+or prevent subsequent changes to the filesystem.
+
+CI uses a synthetic apphost without provider credentials. No Windows build
+is installed or uploaded as a release asset by that job.
+
 ## 4.3.2 — local reads and display
 
 The background reader retains the existing file checks, byte limits and

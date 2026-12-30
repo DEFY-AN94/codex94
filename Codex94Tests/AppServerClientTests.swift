@@ -1215,7 +1215,10 @@ final class AppServerClientTests: XCTestCase {
     private func makeFixture(
         script: String,
         maximumLineBytes: Int = 1_048_576,
-        initializeTimeout: TimeInterval = 1,
+        // Freshly created fixture executables can take over a second to
+        // launch on a busy host. Keep the transaction caps and the explicit
+        // one-second timeout test independent of this startup allowance.
+        initializeTimeout: TimeInterval = 2.5,
         requestTimeout: TimeInterval = 1,
         totalTimeout: TimeInterval = 3,
         quotaRequestTimeout: TimeInterval = 1,

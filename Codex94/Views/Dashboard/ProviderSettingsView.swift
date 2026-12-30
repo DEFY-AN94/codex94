@@ -87,20 +87,29 @@ struct ProviderSettingsView: View {
             if store.preferences.claudeMonitoringEnabled && store.preferences.claudeCLIUsageEnabled {
                 SettingsDivider()
                 SettingsRow("claude.refreshInterval") {
-                    Picker("claude.refreshInterval", selection: Binding(
-                        get: { store.preferences.claudeRefreshInterval },
-                        set: { store.setClaudeRefreshInterval($0) }
-                    )) {
-                        ForEach(RefreshInterval.allCases) { interval in
-                            (Text(verbatim: "\(interval.rawValue) ") + Text("settings.minutesShort"))
-                                .tag(interval)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Picker("claude.refreshInterval", selection: Binding(
+                            get: { store.preferences.claudeRefreshInterval },
+                            set: { store.setClaudeRefreshInterval($0) }
+                        )) {
+                            ForEach(RefreshInterval.allCases) { interval in
+                                (Text(verbatim: "\(interval.rawValue) ") + Text("settings.minutesShort"))
+                                    .tag(interval)
+                            }
                         }
+                        .labelsHidden().frame(width: 180)
+                        .accessibilityIdentifier("claude-refresh-interval")
+                        PaceIntervalNote(interval: store.preferences.claudeRefreshInterval)
                     }
-                    .labelsHidden().frame(width: 180)
-                    .accessibilityIdentifier("claude-refresh-interval")
                 }
             }
             if store.preferences.claudeMonitoringEnabled {
+                SettingsDivider()
+                SettingsRow("accountChange.title") {
+                    AccountChangeButton(provider: .claude, language: store.preferences.language) {
+                        store.claudeStore.restartAfterAccountChange()
+                    }
+                }
                 SettingsDivider()
                 NotificationSettingsView(store: store, provider: .claude)
             }
