@@ -45,7 +45,6 @@ struct ThemedPopover: View {
         }
         .foregroundStyle(style.ink)
         .tint(style.accent)
-        .onDisappear { more = false }
     }
 
     private var footer: some View {
@@ -105,7 +104,6 @@ struct ThemedPopoverContents: View {
                 ForEach(board.services) { service in
                     summary(service)
                 }
-                moreActions
             } else {
                 ForEach(board.services) { service in
                     if service.id != board.services.first?.id && !usesCards { Divider() }
@@ -115,8 +113,10 @@ struct ThemedPopoverContents: View {
                     QuotaTrendChart(board: board, reading: reading, compact: true)
                 }
             }
-            BoardNotices(store: store, board: board, compact: true) { openDashboard($0) }
-            if !more, !board.services.isEmpty {
+            BoardNotices(store: store, board: board, compact: true, summary: more) { openDashboard($0) }
+            if more {
+                moreActions
+            } else if !board.services.isEmpty {
                 QuotaDetails(store: store, board: board, compact: true) { openDashboard($0) }
             }
         }
@@ -158,7 +158,7 @@ struct ThemedPopoverContents: View {
                 EmptyView()
             }
             if service.id == .codex && style.theme != .orbit {
-                Divider()
+                if style.theme != .ledger { Divider() }
                 ThemedCredits(service: service)
             }
             if service.id == .claude {

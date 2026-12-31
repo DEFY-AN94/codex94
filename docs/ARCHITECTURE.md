@@ -18,7 +18,13 @@ defines component responsibilities, not a substitute for those records.
   the first displayable Codex bucket with data, the popover takes the browsed
   bucket, and Claude uses its shared windows. Each reading carries a provider,
   bucket and window identity. Local focus in Nightfall and Orbit has no path
-  back to menu-bar selection. History stays in Claude's existing history view.
+  back to menu-bar selection. `ThemedClaudeHistory` consumes the card's
+  existing history decision and model visibility. Its neutral meters use
+  historical percentages directly and never create live quota windows.
+- `AppDelegate` forwards native close events to `QuotaPopoverSession`.
+  The session resets the themed view identity at did-close and consumes a
+  pending toggle once. Display changes and closing the panel do not replace
+  the hosting controller, provider stores or saved model selection.
 - `QuotaBoardLayout` and `ThemedPopoverContents` share percentage, meter,
   timing and accessible reset presentation. A local time redraw never fetches.
   The panel retains the fixed width and bounded service viewport with commands

@@ -16,6 +16,14 @@ struct QuotaTrendChart: View {
         return bottom...min(100, max(bottom + 10, (high / 5).rounded(.up) * 5))
     }
 
+    /// Minute labels need at least a minute between adjacent ticks.
+    static func timeMarks(endingAt end: Date, span: TimeInterval) -> [Date] {
+        let intervals = span >= 180 ? 3 : span >= 120 ? 2 : 1
+        return (0...intervals).map { index in
+            end.addingTimeInterval(-span * Double(intervals - index) / Double(intervals))
+        }
+    }
+
     private var title: Text {
         Text(verbatim: reading.id.provider.displayName + " · ") + Text(reading.label)
     }
@@ -69,7 +77,7 @@ struct QuotaTrendChart: View {
     private func chart(_ trend: QuotaTrend, last: QuotaTrend.Sample) -> some View {
         let range = Self.domain(trend)
         let color = board.style.accent
-        let marks = (0...3).map { last.date.addingTimeInterval(-trend.span * Double(3 - $0) / 3) }
+        let marks = Self.timeMarks(endingAt: last.date, span: trend.span)
         let fill = LinearGradient(colors: [color.opacity(0.35), color.opacity(0.015)],
                                   startPoint: .top, endPoint: .bottom)
         return Chart {
@@ -90,7 +98,7 @@ struct QuotaTrendChart: View {
             PointMark(x: .value("Time", last.date), y: .value("Remaining", last.remaining))
                 .symbolSize(compact ? 28 : 52)
                 .foregroundStyle(color)
-                .annotation(position: .trailing, spacing: 5) {
+                .annotation(position: .trailing, spacing: 5, overflowResolution: .init(y: .fit(to: .plot))) {
                     Text(verbatim: board.percent(reading)).font(.caption.bold().monospacedDigit())
                         .foregroundStyle(board.style.canvas)
                         .padding(.horizontal, 6).padding(.vertical, 3)

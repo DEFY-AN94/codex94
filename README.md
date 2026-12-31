@@ -90,6 +90,12 @@ constrained model and its window. Switching themes leaves your menu bar
 selection, status colors, language and refresh settings intact. See the
 [candidate checklist](docs/4.4.0-ACCEPTANCE.md).
 
+When the last Claude report has expired, each new layout shows a **Last
+usage record** with neutral meters, the report time and **Current quota
+unknown**. These historical readings never trigger alerts or forecasts.
+Reopening the panel returns to its summary. A click during the closing
+animation opens it again as soon as the animation finishes.
+
 ## Screenshots
 
 **Codex alone** and **Codex with Claude Code** during 4.3.2 (36) testing.

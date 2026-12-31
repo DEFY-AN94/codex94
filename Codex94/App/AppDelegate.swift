@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         statusItems[preferences.resolvedPrimaryProvider ?? .codex] ?? statusItems.values.first
     }
     private let popover = NSPopover()
+    private let popoverSession = QuotaPopoverSession()
     private var dashboardController: DashboardWindowController?
     private var floatingController: FloatingWindowController?
     private var localMouseMonitor: Any?
@@ -77,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         removeWorkspaceWakeObservation()
         removeSystemClockObservation()
+        popoverSession.cancelReopen()
         store.hotKeyController.stop()
         floatingController?.shutdown()
         store.shutdown()
@@ -93,15 +95,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         store.popoverWillOpen()
     }
 
+    func popoverWillClose(_ notification: Notification) {
+        popoverSession.willClose()
+    }
+
     func popoverDidClose(_ notification: Notification) {
         stopOutsideClickMonitoring()
+        popoverSession.didClose()
     }
 
     @objc private func togglePopover(_ sender: Any? = nil) {
-        if popover.isShown {
+        let anchor = sender as? NSStatusBarButton
+        let makeKey = sender == nil
+        if popoverSession.isClosing {
+            popoverSession.toggleDuringClose { [weak self, weak anchor] in
+                self?.showPopover(anchoredAt: anchor, makeKey: makeKey)
+            }
+        } else if popover.isShown {
             popover.performClose(nil)
         } else {
-            showPopover(anchoredAt: sender as? NSStatusBarButton)
+            showPopover(anchoredAt: anchor, makeKey: makeKey)
         }
     }
 
@@ -109,6 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // Keep a settings entry reachable even when both monitors are disabled.
         let providers = preferences.menuBarStatusItemProviders.isEmpty ? [.codex] : preferences.menuBarStatusItemProviders
         for provider in Array(statusItems.keys) where !providers.contains(provider) {
+            popoverSession.cancelReopen()
             if popover.isShown { popover.performClose(nil) }
             statusRenderers.removeValue(forKey: provider)?.shutdown()
             if let item = statusItems.removeValue(forKey: provider) {
@@ -149,13 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func configureGlobalHotKey() {
-        guard store.hotKeyController.start(handler: { [weak self] in
-            guard let self else { return }
-            let isOpening = !popover.isShown
-            if isOpening { NSApp.activate(ignoringOtherApps: true) }
-            togglePopover()
-            if isOpening { popover.contentViewController?.view.window?.makeKey() }
-        }) else { return }
+        guard store.hotKeyController.start(handler: { [weak self] in self?.togglePopover() }) else { return }
         _ = store.hotKeyController.setHotKey(preferences.globalHotKey)
     }
 
@@ -215,16 +223,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 store: store,
                 openDashboard: { [weak self] section in self?.openDashboard(section: section) },
                 quit: { NSApp.terminate(nil) },
-                showFloatingWindow: { [weak self] in self?.toggleFloatingWindow() }
+                showFloatingWindow: { [weak self] in self?.toggleFloatingWindow() },
+                session: popoverSession
             )
             .codex94Environment(preferences)
         )
         contentViewController.install(in: popover)
     }
 
-    private func showPopover(anchoredAt anchor: NSStatusBarButton? = nil) {
+    private func showPopover(anchoredAt anchor: NSStatusBarButton? = nil, makeKey: Bool = false) {
         guard let button = anchor ?? statusItem?.button else { return }
+        if makeKey { NSApp.activate(ignoringOtherApps: true) }
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        if makeKey { popover.contentViewController?.view.window?.makeKey() }
         startOutsideClickMonitoring()
     }
 
@@ -270,6 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if statusItems.values.contains(where: { statusButtonFrameOnScreen($0)?.contains(screenPoint) == true }) {
             return
         }
+        popoverSession.cancelReopen()
         popover.performClose(nil)
     }
 
@@ -280,6 +292,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func openDashboard(section: DashboardSection? = nil) {
+        popoverSession.cancelReopen()
         popover.performClose(nil)
         if dashboardController == nil {
             dashboardController = DashboardWindowController(
@@ -295,6 +308,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func toggleFloatingWindow() {
+        popoverSession.cancelReopen()
         popover.performClose(nil)
         if floatingController == nil {
             floatingController = FloatingWindowController(

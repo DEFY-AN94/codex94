@@ -8,6 +8,7 @@ struct QuotaPopoverView: View {
     var referenceDate: Date? = nil
     var resetTimeZone: TimeZone = .autoupdatingCurrent
     var showFloatingWindow: (() -> Void)? = nil
+    @ObservedObject var session = QuotaPopoverSession()
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -16,6 +17,7 @@ struct QuotaPopoverView: View {
             if store.preferences.resolvedPopoverTheme != .classic {
                 ThemedPopover(store: store, openDashboard: openDashboard, quit: quit, referenceDate: referenceDate,
                               timeZone: resetTimeZone, showFloatingWindow: showFloatingWindow)
+                    .id(session.presentation)
             } else if store.preferences.enabledProviders == [.codex] {
                 if store.preferences.hasChosenIdentityMode {
                     quotaContent

@@ -4,6 +4,45 @@ import XCTest
 
 @MainActor
 final class InterfaceThemeTests: XCTestCase {
+    func testTrendAxisKeepsMinuteLabelsDistinctAndIncludesBothEnds() {
+        let end = Date(timeIntervalSince1970: 1_900_000_000)
+        for span in [60.0, 89, 119, 120, 179, 180, 1_850] {
+            let marks = QuotaTrendChart.timeMarks(endingAt: end, span: span)
+            XCTAssertEqual(marks.first, end.addingTimeInterval(-span))
+            XCTAssertEqual(marks.last, end)
+            XCTAssertLessThanOrEqual(marks.count, 4)
+            for (left, right) in zip(marks, marks.dropFirst()) {
+                XCTAssertGreaterThanOrEqual(right.timeIntervalSince(left), 60)
+            }
+        }
+    }
+
+    func testPopoverCloseConsumesOneReopenAfterResetAndHonorsCancellation() {
+        let session = QuotaPopoverSession()
+        var opened: [Int] = []
+        let open: @MainActor () -> Void = { opened.append(session.presentation) }
+        session.willClose()
+        session.toggleDuringClose(open)
+        XCTAssertTrue(session.isClosing)
+        XCTAssertTrue(opened.isEmpty)
+        session.didClose()
+        XCTAssertFalse(session.isClosing)
+        XCTAssertEqual(opened, [1])
+
+        session.willClose()
+        session.toggleDuringClose(open)
+        session.toggleDuringClose(open)
+        session.didClose()
+        session.willClose()
+        session.toggleDuringClose(open)
+        session.cancelReopen()
+        session.didClose()
+        session.willClose()
+        session.didClose()
+        XCTAssertEqual(opened, [1])
+        XCTAssertEqual(session.presentation, 4)
+    }
+
     func testClassicDefaultsLegacyAppearanceAndIndependentOverrides() throws {
         let suite = "Codex94ThemeTests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

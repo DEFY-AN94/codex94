@@ -44,12 +44,13 @@ struct ThemedOverview: View {
     }
 }
 
-/// Reuse the original error, identity and historical report paths. These
+/// Reuse the original error, identity and historical report decisions. These
 /// messages must remain reachable even when the detail drawer is closed.
 struct BoardNotices: View {
     @ObservedObject var store: AppStore
     let board: QuotaBoard
     let compact: Bool
+    var summary = false
     let openSection: (DashboardSection) -> Void
 
     var body: some View {
@@ -91,7 +92,9 @@ struct BoardNotices: View {
             popoverFable: compact ? Binding(get: { store.preferences.claudePopoverShowsFable },
                                              set: { store.preferences.claudePopoverShowsFable = $0 }) : nil
         ).content(at: board.now, palette: board.legacyPalette)
-        if board.service(.claude) == nil {
+        if let history = card.displayedHistory {
+            ThemedClaudeHistory(report: history, card: card, board: board, summary: summary)
+        } else if board.service(.claude) == nil {
             card
             if compact {
                 Button("claude.health.viewDetails") { openSection(.providers) }

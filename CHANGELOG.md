@@ -33,6 +33,17 @@ below applies only to its recorded version and does not validate later releases.
   alert thresholds, CLI policy and the quota cache unchanged. See the
   [acceptance checklist](docs/4.4.0-ACCEPTANCE.md).
 
+### Fixed
+
+- Reset More actions, disclosures and scroll position when a themed panel
+  closes. Honor a second click during the native close animation in every layout.
+- Give expired Claude records a distinct history treatment in each new theme.
+  Keep their source and age above More actions. Use readable warning text
+  alongside the orange CLI warning icon.
+- Keep Nightfall's details control visible alongside the trend and historical
+  readings. Space short time ranges at minute precision and keep the last
+  percentage inside the plot. Remove the duplicate Ledger divider.
+
 ## 4.3.3 - 2026-12-31
 
 [4.3.3 (37)](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)

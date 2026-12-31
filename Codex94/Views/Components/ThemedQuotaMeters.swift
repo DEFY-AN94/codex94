@@ -30,13 +30,15 @@ struct QuotaArc: View {
     let style: InterfaceStyle
     let value: Double
     let thickness: CGFloat
+    var tint: Color? = nil
 
     var body: some View {
         ZStack {
             Circle().stroke(style.track, lineWidth: thickness)
             if value > 0 {
                 Circle().trim(from: 0, to: value / 100)
-                    .stroke(style.fill(value), style: StrokeStyle(lineWidth: thickness, lineCap: .round))
+                    .stroke(tint.map { AnyShapeStyle($0) } ?? style.fill(value),
+                            style: StrokeStyle(lineWidth: thickness, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         }
@@ -71,12 +73,13 @@ struct QuotaRail: View {
     let style: InterfaceStyle
     let value: Double
     let height: CGFloat
+    var tint: Color? = nil
 
     var body: some View {
         GeometryReader { size in
             let shape = RoundedRectangle(cornerRadius: style.theme == .ledger ? 0 : height / 2)
             shape.fill(style.track)
-            shape.fill(style.fill(value))
+            shape.fill(tint.map { AnyShapeStyle($0) } ?? style.fill(value))
                 .frame(width: size.size.width * value / 100)
         }
         .frame(height: height)
@@ -114,15 +117,15 @@ struct ReadingTile: View {
 
     var body: some View {
         VStack(alignment: style.theme == .grove ? .center : .leading, spacing: compact ? 4 : roomy ? 13 : 10) {
-            if night {
+            if night && !compact {
                 HStack(spacing: 6) {
                     Image(systemName: reading.cached ? "clock" : reading.id.provider.systemImageName)
                         .foregroundStyle(style.accent)
                     (Text(verbatim: reading.id.provider.displayName + " · ") + Text(reading.label))
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
-                .font(.system(size: compact ? 13 : 16, weight: .semibold))
-            } else {
+                .font(.system(size: 16, weight: .semibold))
+            } else if !night {
                 Text(reading.label)
                     .font(.system(size: compact ? 13 : roomy ? 20 : 17, weight: .semibold))
                     .foregroundStyle(style.theme == .grove ? style.ink : style.muted)
@@ -142,8 +145,15 @@ struct ReadingTile: View {
                 .frame(width: diameter, height: diameter)
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    // The compact Nightfall group already names the service.
+                    // Keep both window labels with their numbers on one line.
+                    if night && compact {
+                        Text(reading.label).font(.headline).lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
                     number(compact ? 25 : night ? 38 : roomy ? 48 : 42)
-                    Text("floating.remaining").font(.system(size: compact ? 11 : 14)).foregroundStyle(style.muted)
+                    Text("floating.remaining").font(.system(size: compact ? 11 : 14))
+                        .foregroundStyle(style.muted).lineLimit(1)
                 }
                 QuotaRail(style: style, value: reading.remaining, height: night ? 5 : roomy ? 17 : 14)
             }
