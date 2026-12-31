@@ -98,14 +98,16 @@ struct BoardNotices: View {
                     .controlSize(.small)
             }
         } else {
+            if !compact && board.style.theme != .grove, store.claudeStore.source == .statusline {
+                Label(LocalizedStringKey(card.sourceTitleKey), systemImage: "info.circle")
+                    .font(.callout).accessibilityIdentifier("claude-source-notice")
+            }
             if let key = card.statusKey {
                 Label(LocalizedStringKey(key), systemImage: card.badge == .refreshing ? "arrow.clockwise" : "clock")
                     .font(.caption).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("claude-issue")
             }
-            if let note = card.reportAgeText, store.claudeStore.lastManualLocalCheckAt.map({
-                (0..<60).contains(board.now.timeIntervalSince($0))
-            }) == true {
+            if let note = card.reportAgeText, !compact {
                 Text(verbatim: note).font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -145,12 +147,24 @@ private struct ModelDisclosure: View {
                         }
                         .padding(.top, 10)
                     } label: {
-                        Text(style.theme == .ledger ? "interface.byModel" : "interface.models")
-                            .font(.headline)
-                        if let low = rows.filter({ !$0.cached }).flatMap(\.windows).min(by: { $0.remaining < $1.remaining }),
-                           low.remaining < 50 {
-                            Label(board.percent(low), systemImage: "exclamationmark.triangle")
-                                .font(.caption.bold()).foregroundStyle(style.ink)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(style.theme == .ledger ? "interface.byModel" : "interface.models")
+                                .font(.headline)
+                            if let low = QuotaBoard.modelWarning(in: rows) {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                        .foregroundStyle(style.meter(low.reading.remaining))
+                                        .accessibilityHidden(true)
+                                    Text(verbatim: low.name).lineLimit(1).truncationMode(.middle)
+                                        .help(Text(verbatim: low.name))
+                                    Text(low.reading.label).fixedSize()
+                                    Text(verbatim: board.percent(low.reading)).monospacedDigit().fixedSize()
+                                }
+                                .font(.callout.weight(.medium))
+                                .foregroundStyle(style.ink)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("theme-low-model")
+                            }
                         }
                     }
                     .accessibilityIdentifier("theme-model-limits")

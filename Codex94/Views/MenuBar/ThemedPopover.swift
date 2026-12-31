@@ -134,14 +134,16 @@ struct ThemedPopoverContents: View {
     }
 
     private func serviceGroup(_ service: QuotaBoard.Service) -> some View {
-        VStack(alignment: .leading, spacing: style.theme == .nightfall ? 5 : 9) {
+        let spacing: CGFloat = style.theme == .nightfall ? 5 : (style.theme == .grove ? 7 : 9)
+        return VStack(alignment: .leading, spacing: spacing) {
             header(service)
+            if service.id == .claude { sourceCaption(service) }
             if service.id == .codex && buckets.count > 1 && (showModels || store.preferences.enabledProviders == [.codex]) {
                 CodexModelPicker(store: store, browsableBuckets: buckets, inset: 0)
             }
             switch style.theme {
             case .grove:
-                ReadingPair(board: board, service: service, diameter: 85, compact: true)
+                ReadingPair(board: board, service: service, diameter: 76, compact: true)
             case .nightfall:
                 HStack(spacing: 14) {
                     ForEach(service.windows) { reading in
@@ -224,6 +226,25 @@ struct ThemedPopoverContents: View {
         }
     }
 
+    private func sourceCaption(_ service: QuotaBoard.Service) -> some View {
+        let lastCheck = store.claudeStore.lastManualLocalCheckAt
+        let age = ClaudeQuotaHistoryFormatting.relativeAge(since: service.reportedAt,
+                                                            now: board.now, language: board.language)
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text(service.source).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Text(verbatim: board.text("claude.reportAge %@", [age]))
+                    .accessibilityIdentifier("claude-source-age")
+            }
+            if let lastCheck, (0..<60).contains(board.now.timeIntervalSince(lastCheck)) {
+                Text("quota.checkedLocal")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(style.muted)
+    }
+
     private var fableRows: some View {
         let visibility = ClaudeModelLimitVisibility.popover(showFable: store.preferences.claudePopoverShowsFable)
         let rows = ProviderScopedLimit.limits(in: store.claudeStore.snapshot).filter { visibility.includes($0.id) }
@@ -255,6 +276,7 @@ struct ThemedPopoverContents: View {
                 Spacer()
                 ReportStamp(board: board, service: service)
             }
+            if service.id == .claude { sourceCaption(service) }
             HStack(spacing: 10) {
                 if style.theme == .orbit { OrbitMeter(style: style, service: service, diameter: 54) }
                 ForEach(service.windows) { reading in

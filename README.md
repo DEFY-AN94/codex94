@@ -84,8 +84,10 @@ between colors unless Reduce Motion is on.
 pin a different style here. In a new panel, use **More actions** for the
 one-time Claude CLI read, display settings or Quit. The CLI action can
 consume Tokens and quota. **Quota details** includes full reset times and
-forecast explanations. Switching themes leaves your menu bar selection,
-status colors, language and refresh settings intact. See the
+forecast explanations. The panel identifies the Claude source and report age.
+When a current model limit is low, the collapsed model list names the most
+constrained model and its window. Switching themes leaves your menu bar
+selection, status colors, language and refresh settings intact. See the
 [candidate checklist](docs/4.4.0-ACCEPTANCE.md).
 
 ## Screenshots

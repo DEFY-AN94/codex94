@@ -17,6 +17,9 @@ below applies only to its recorded version and does not validate later releases.
   and offer an independent panel override.
 - Preview layouts in Display using fixed examples. Crossfade the background
   and selection when the theme changes, respecting Reduce Motion.
+- Identify the most constrained low model by name and window when model
+  details are collapsed. Keep Claude's source and report age visible in
+  the new panels and keep history out of current readings.
 - Keep the panel controls in a fixed footer. Expand more actions in place
   for Display, Quit and the separate Claude CLI read with its quota warning.
 

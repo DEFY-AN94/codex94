@@ -59,10 +59,14 @@ struct QuotaBoardLayout: View {
                     Spacer(minLength: 0)
                 }
                 ReportStamp(board: board, service: activeService)
-            } else if let first = board.services.first, board.services.allSatisfy({
-                !$0.cached && $0.reportedAt == first.reportedAt
-            }) {
-                ReportStamp(board: board, service: first)
+            } else if let first = board.services.first, first.reportedAt <= board.now,
+                      board.services.allSatisfy({ !$0.cached && $0.reportedAt == first.reportedAt }),
+                      let freshness = StatusVisibleText.freshness(.updated(first.reportedAt), now: board.now) {
+                HStack(spacing: 6) {
+                    Image(systemName: "clock").accessibilityHidden(true)
+                    freshness
+                }
+                .font(.callout).foregroundStyle(style.muted)
             }
         }
     }

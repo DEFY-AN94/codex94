@@ -117,3 +117,28 @@ final class InterfaceThemeTests: XCTestCase {
         XCTAssertEqual(board.focused(disappeared)?.id.provider, .codex)
     }
 }
+
+extension InterfaceThemeTests {
+    func testCollapsedModelWarningKeepsExactOwnerAndIgnoresCachedAndHealthyLimits() throws {
+        let date = Date(timeIntervalSince1970: 1_900_000_000)
+        func model(_ provider: QuotaProviderID, _ name: String, _ used: Double, cached: Bool = false) throws -> QuotaBoard.Service {
+            let window = try XCTUnwrap(QuotaWindowSnapshot(kind: .weekly, fractionalUsedPercent: used,
+                                                          windowMinutes: 10_080, resetsAt: nil))
+            let bucket = QuotaBucketSnapshot(limitID: name, limitName: name, planType: nil, windows: [window])
+            let snapshot = QuotaSnapshot(buckets: [bucket], defaultLimitID: "default", fetchedAt: date,
+                                         account: nil, codex: nil, provider: provider)
+            return try XCTUnwrap(QuotaBoard.service(snapshot: snapshot, bucket: bucket, reportedAt: date,
+                                                    source: "providers.codexSource", cached: cached, trends: [:]))
+        }
+        let healthy = try model(.codex, "First", 50)
+        let stale = try model(.claude, "Cached", 100, cached: true)
+        XCTAssertNil(QuotaBoard.modelWarning(in: [healthy, stale]))
+        let warning = try model(.codex, "Spark", 50.1)
+        let critical = try model(.claude, "Fable", 83.5)
+        let lowest = try XCTUnwrap(QuotaBoard.modelWarning(in: [healthy, stale, warning, critical]))
+        XCTAssertEqual(lowest.name, "Claude · Fable")
+        XCTAssertEqual(lowest.reading.remaining, 16.5)
+        XCTAssertEqual(lowest.reading.id.kind, .weekly)
+        XCTAssertEqual(QuotaBoard.modelWarning(in: [warning])?.name, "Codex · Spark")
+    }
+}

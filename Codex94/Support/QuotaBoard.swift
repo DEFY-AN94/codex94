@@ -88,6 +88,21 @@ struct QuotaBoard {
                     timeZone: timeZone, style: style)
     }
 
+    /// A low model limit may be more restrictive than the shared allowance.
+    /// Always pair the percentage with its owner, never promote a cached limit.
+    static func modelWarning(in models: [Service]) -> (name: String, reading: Reading)? {
+        var result: (name: String, reading: Reading)?
+        for model in models where !model.cached {
+            for reading in model.windows {
+                let level = QuotaLevel(preciseRemainingPercent: reading.remaining)
+                guard level == .warning || level == .critical,
+                      reading.remaining < (result?.reading.remaining ?? .infinity) else { continue }
+                result = (model.name, reading)
+            }
+        }
+        return result
+    }
+
     func text(_ key: String, _ arguments: [CVarArg] = []) -> String {
         StatusAccessibilityString.localized(key, arguments: arguments, language: language, bundle: .main)
     }

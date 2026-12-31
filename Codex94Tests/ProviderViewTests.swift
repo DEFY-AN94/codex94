@@ -2329,3 +2329,69 @@ extension ProviderViewTests {
         XCTAssertEqual(claude, 0)
     }
 }
+
+extension ProviderViewTests {
+    func testThemedPanelsKeepClaudeHistoryOutOfCurrentReadings() async throws {
+        let directory = try temporaryDirectory()
+        let fixture = try makeFixture(directory: directory, bothWindows: true, claudeReportAge: 30_000)
+        defer { fixture.cleanUp() }
+        let prefs = fixture.preferences
+        prefs.claudeCLIUsageEnabled = false
+        prefs.claudeMonitoringEnabled = true
+        let cache = try writeAutoCaptionCache(in: directory, includeModel: true, includeFiveHour: true)
+        let before = try Data(contentsOf: cache)
+        fixture.claude.start()
+        let history = try XCTUnwrap(fixture.claude.historicalReport)
+        let date = reportedAt.addingTimeInterval(30_000)
+        let output = try temporaryDirectory()
+        print("CODEX94_THEME_HISTORY_DIR=\(output.path)")
+        let panel = QuotaPopoverView(store: fixture.store, openDashboard: { _ in XCTFail() }, quit: { XCTFail() },
+                                     referenceDate: date, showFloatingWindow: { XCTFail() })
+        for theme in InterfaceTheme.allCases where theme != .classic {
+            prefs.interfaceTheme = theme
+            prefs.claudePopoverShowsFable = true
+            let board = QuotaBoard.current(store: fixture.store, popover: true, now: date, timeZone: .gmt,
+                                           style: InterfaceStyle(theme, scheme: .light))
+            XCTAssertNil(board.service(.claude))
+            XCTAssertTrue(board.readings.allSatisfy { $0.id.provider == .codex && $0.cached && $0.trend == nil })
+            let size = try render(panel, width: 500, dark: false, language: .english,
+                                  name: "historical-" + theme.rawValue, output: output)
+            XCTAssertEqual(size.width, 500, accuracy: 1)
+            XCTAssertLessThanOrEqual(size.height, 532)
+            XCTAssertNil(fixture.claude.snapshot)
+            XCTAssertEqual(fixture.claude.historicalReport, history)
+        }
+        XCTAssertEqual(try Data(contentsOf: cache), before)
+        let calls = await fixture.claudeFetcher.calls
+        XCTAssertEqual(calls, 0)
+    }
+}
+
+extension ProviderViewTests {
+    func testThemedOverviewExposesLowModelWithoutChangingPanelSelection() async throws {
+        let directory = try temporaryDirectory()
+        let fixture = try makeFixture(directory: directory)
+        defer { fixture.cleanUp() }
+        let prefs = fixture.preferences
+        prefs.codexMonitoringEnabled = false
+        prefs.claudeMonitoringEnabled = true
+        prefs.claudeCLIUsageEnabled = false
+        prefs.interfaceTheme = .glacier
+        prefs.language = .simplifiedChinese
+        _ = try writeAutoCaptionCache(in: directory, includeModel: true, includeFiveHour: true)
+        fixture.claude.start()
+        let now = reportedAt.addingTimeInterval(10)
+        let board = QuotaBoard.current(store: fixture.store, popover: true, now: now, timeZone: .gmt,
+                                       style: InterfaceStyle(.glacier, scheme: .light))
+        XCTAssertEqual(board.readings.map(\.remaining), [80, 60])
+        let output = try temporaryDirectory()
+        print("CODEX94_THEME_MODEL_DIR=\(output.path)")
+        let overview = ThemedOverview(store: fixture.store, openSection: { _ in XCTFail() },
+                                      referenceDate: now, timeZone: .gmt)
+        try render(overview.frame(height: 600).background(ThemeBackdrop(style: board.style)),
+                   width: 680, dark: false, language: prefs.language, name: "model-warning", output: output)
+        XCTAssertFalse(prefs.claudePopoverShowsFable)
+        let calls = await fixture.claudeFetcher.calls
+        XCTAssertEqual(calls, 0)
+    }
+}
