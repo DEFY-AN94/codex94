@@ -28,6 +28,7 @@ BUILD_INPUTS = (
     "Codex94/Support/InterfaceTheme.swift",
     "Codex94/Support/QuotaBoard.swift",
     "Codex94/Views/Components/QuotaTrendChart.swift",
+    "Codex94/Views/Components/ThemedClaudeHistory.swift",
     "Codex94/Views/Components/ThemedQuotaMeters.swift",
     "Codex94/Views/Dashboard/QuotaBoardLayouts.swift",
     "Codex94/Views/Dashboard/ThemePickerView.swift",
