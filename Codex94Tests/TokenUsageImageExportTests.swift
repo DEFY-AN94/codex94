@@ -71,6 +71,26 @@ final class TokenUsageImageExportTests: XCTestCase {
         print("Synthetic Token PNG evidence: \(directory.path)")
     }
 
+    func testInterfaceThemesChangePNGWithoutChangingRangeOrCSV() throws {
+        let presentation = try fixture()
+        let csv = presentation.csv
+        for scheme in [ColorScheme.light, .dark] {
+            var images = Set<Data>()
+            for theme in InterfaceTheme.allCases {
+                let png = try TokenUsageImageExport.png(
+                    presentation: presentation, language: .simplifiedChinese, style: .line,
+                    fetchedAt: fetchedAt, isStale: true, colorScheme: scheme, interfaceTheme: theme
+                )
+                let bitmap = try XCTUnwrap(NSBitmapImageRep(data: png))
+                XCTAssertEqual(bitmap.pixelsWide, 1_920)
+                XCTAssertEqual(bitmap.pixelsHigh, 1_400)
+                XCTAssertEqual(presentation.csv, csv)
+                images.insert(png)
+            }
+            XCTAssertEqual(images.count, InterfaceTheme.allCases.count)
+        }
+    }
+
     func testCopyWritesOnlyPNGToAnIsolatedPasteboard() throws {
         let pasteboard = NSPasteboard(name: .init("Codex94.ImageExportTests.\(UUID().uuidString)"))
         defer { pasteboard.releaseGlobally() }

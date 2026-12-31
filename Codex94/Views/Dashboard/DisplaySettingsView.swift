@@ -8,6 +8,24 @@ struct DisplaySettingsView: View {
 
     var body: some View {
         SettingsPage(title: "dashboard.display") {
+            ThemePickerView(preferences: store.preferences)
+            Divider()
+            SettingsRow("settings.theme") {
+                Picker("settings.theme", selection: Binding(
+                    get: { store.preferences.theme },
+                    set: { store.preferences.theme = $0 }
+                )) {
+                    ForEach(ThemePreference.allCases) { theme in
+                        Text(theme.localizedKey).tag(theme)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 220)
+                .accessibilityIdentifier("appearance-mode")
+            }
+
+            SettingsDivider()
+
             SettingsRow("display.label") {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(store.preferences.enabledProviders) { provider in
@@ -105,21 +123,6 @@ struct DisplaySettingsView: View {
                 }
                 .labelsHidden()
                 .frame(width: 260)
-            }
-
-            SettingsDivider()
-
-            SettingsRow("settings.theme") {
-                Picker("settings.theme", selection: Binding(
-                    get: { store.preferences.theme },
-                    set: { store.preferences.theme = $0 }
-                )) {
-                    ForEach(ThemePreference.allCases) { theme in
-                        Text(theme.localizedKey).tag(theme)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 220)
             }
 
             SettingsDivider()

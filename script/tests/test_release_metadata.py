@@ -104,6 +104,20 @@ class ParserTests(unittest.TestCase):
             parse_app_version(project() + "\t\tDEBUG /* Debug */ = {\n};\n")
 
 
+class RecoveryBuildInputsTests(unittest.TestCase):
+    def test_recovery_allowlist_covers_tracked_app_and_ui_runner_sources(self):
+        # Check the explicit list without running the hosted-only fixture
+        # preparer or automatically copying any newly tracked files.
+        tracked = subprocess.check_output(
+            ["git", "ls-files", "-z", "--", "Codex94", "Codex94UITests"], cwd=ROOT
+        )
+        sources = {os.fsdecode(path) for path in tracked.split(b"\0") if path.endswith(b".swift")}
+        self.assertIn("Codex94/App/AppDelegate.swift", sources)
+        self.assertIn("Codex94UITests/Codex94UITests.swift", sources)
+        self.assertSetEqual(sources.difference(FIXTURE["BUILD_INPUTS"]), set(),
+                            "Review missing Swift sources in the recovery copy allowlist")
+
+
 class SourceTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="codex94-metadata-test-")

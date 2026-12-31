@@ -6,6 +6,44 @@ set and installation instructions, see [README.md](README.md) or
 evidence lives in [docs/RELEASING.md](docs/RELEASING.md). Historical validation
 below applies only to its recorded version and does not validate later releases.
 
+## 4.4.0 (38) - Unreleased
+
+### Added
+
+- Add five optional native Dashboard and menu panel designs. Grove uses
+  individual rings, Nightfall focuses an observed trend, Ledger aligns
+  reset times, Glacier groups service meters and Orbit pairs quota rings.
+  Classic remains the default. Keep the existing appearance preference
+  and offer an independent panel override.
+- Preview layouts in Display using fixed examples. Crossfade the background
+  and selection when the theme changes, respecting Reduce Motion.
+- Identify the most constrained low model by name and window when model
+  details are collapsed. Keep Claude's source and report age visible in
+  the new panels and keep history out of current readings.
+- Keep the panel controls in a fixed footer. Expand more actions in place
+  for Display, Quit and the separate Claude CLI read with its quota warning.
+
+### Changed
+
+- Rename the existing Theme control to Appearance. Retain system, dark and
+  light values. The new layouts put the selected Token chart before lifetime
+  statistics and use the chosen chart colors for PNG export and clipboard.
+  The floating strip adopts the interface background while preserving sizing.
+- Keep provider permissions, model selection, freshness, forecast eligibility,
+  alert thresholds, CLI policy and the quota cache unchanged. See the
+  [acceptance checklist](docs/4.4.0-ACCEPTANCE.md).
+
+### Fixed
+
+- Reset More actions, disclosures and scroll position when a themed panel
+  closes. Honor a second click during the native close animation in every layout.
+- Give expired Claude records a distinct history treatment in each new theme.
+  Keep their source and age above More actions. Use readable warning text
+  alongside the orange CLI warning icon.
+- Keep Nightfall's details control visible alongside the trend and historical
+  readings. Space short time ranges at minute precision and keep the last
+  percentage inside the plot. Remove the duplicate Ledger divider.
+
 ## 4.3.3 - 2026-12-31
 
 [4.3.3 (37)](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)

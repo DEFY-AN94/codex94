@@ -1807,7 +1807,8 @@ final class ProviderViewTests: XCTestCase {
     private func makeFixture(directory: URL, bothWindows: Bool = false,
                              claudeReportAge: TimeInterval = 10,
                              allowsCodexSetupFetch: Bool = false,
-                             stableInstall: Bool = true) throws -> ProviderFixture {
+                             stableInstall: Bool = true,
+                             sampleReport: ClaudeQuotaReport? = nil) throws -> ProviderFixture {
         let domain = "Codex94ProviderViewTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
         let preferences = PreferencesStore(defaults: defaults)
@@ -1816,7 +1817,7 @@ final class ProviderViewTests: XCTestCase {
         preferences.identityMode = .quotaOnly
         preferences.language = .english
         let notifications = ProviderViewNotificationService()
-        let report = ClaudeQuotaReport(
+        let report = sampleReport ?? ClaudeQuotaReport(
             source: .cliUsage, reportedAt: reportedAt, receivedAt: reportedAt,
             windows: (bothWindows ? [ClaudeQuotaWindow(kind: .fiveHour, usedPercentage: 4.6,
                                                        resetsAt: reportedAt.addingTimeInterval(12_000))] : [])
@@ -1965,13 +1966,29 @@ final class ProviderViewTests: XCTestCase {
 
     @discardableResult
     private func render<Content: View>(_ content: Content, width: CGFloat, dark: Bool,
-                                       language: LanguagePreference, name: String, output: URL) throws -> NSSize {
+                                       language: LanguagePreference, name: String, output: URL,
+                                       windowed: Bool = false, scale: Int? = nil) throws -> NSSize {
         let host = NSHostingView(rootView: content
             .frame(width: width).fixedSize(horizontal: true, vertical: true)
             .background(Color(nsColor: .windowBackgroundColor))
             .environment(\.locale, language.locale)
             .environment(\.colorScheme, dark ? .dark : .light))
         host.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let window: NSWindow?
+        if windowed {
+            let container = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                                     styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                                     backing: .buffered, defer: false)
+            container.isReleasedWhenClosed = false
+            container.title = "Codex94"
+            container.toolbarStyle = .unifiedCompact
+            container.appearance = host.appearance
+            container.contentView = host
+            window = container
+        } else {
+            window = nil
+        }
+        defer { window?.close() }
         var size = host.fittingSize
         var stablePasses = 0
         let deadline = Date().addingTimeInterval(1)
@@ -1991,7 +2008,17 @@ final class ProviderViewTests: XCTestCase {
         XCTAssertGreaterThan(size.height, 0)
         host.frame = NSRect(origin: .zero, size: size)
         host.layoutSubtreeIfNeeded()
-        let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        let bitmap: NSBitmapImageRep
+        if let scale {
+            bitmap = try XCTUnwrap(NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: Int(ceil(size.width)) * scale,
+                pixelsHigh: Int(ceil(size.height)) * scale, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+            ))
+            bitmap.size = host.bounds.size
+        } else {
+            bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        }
         host.cacheDisplay(in: host.bounds, to: bitmap)
         let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
         try data.write(to: output.appendingPathComponent(name + ".png"))
@@ -2093,4 +2120,382 @@ private final class ProviderViewHotKeyService: GlobalHotKeyServing {
     func register(_ hotKey: GlobalHotKey, identifier: UInt32) -> GlobalHotKeyIssue? { XCTFail("No real hotkey registration"); return .unavailable }
     func unregister(identifier: UInt32) -> Bool { true }
     func stop() {}
+}
+
+// Reuse both injected providers and the isolated version stub. No production
+// executable, account data, login item or notification service is involved.
+extension ProviderViewTests {
+    func testThemeDashboardAndPopoverMatrix() async throws {
+        let now = try XCTUnwrap(Calendar.current.date(from: DateComponents(
+            year: 2037, month: 12, day: 31, hour: 16, minute: 10
+        )))
+        let report = ClaudeQuotaReport(
+            source: .cliUsage, reportedAt: now, receivedAt: now,
+            windows: [.init(kind: .fiveHour, usedPercentage: 24.5, resetsAt: now.addingTimeInterval(10_800)),
+                      .init(kind: .weekly, usedPercentage: 82, resetsAt: now.addingTimeInterval(259_200))],
+            modelLimits: [.init(modelName: "Fable", usedPercentage: 2, resetsAt: now.addingTimeInterval(86_400))]
+        )
+        let directory = try temporaryDirectory()
+        let fixture = try makeFixture(directory: directory, allowsCodexSetupFetch: true, sampleReport: report)
+        defer { fixture.cleanUp() }
+        let output = try temporaryDirectory()
+        print("CODEX94_THEME_RENDER_DIR=\(output.path)")
+        let store = fixture.store
+        let prefs = fixture.preferences
+        prefs.menuBarQuotaSelection = .defaultBucket(.weekly)
+        store.setMonitoringEnabled(true, for: .claude)
+
+        for (offset, remaining) in [(30, 78), (26, 77), (18, 74), (14, 73), (6, 71), (0, 68)] {
+            let primary = QuotaBucketSnapshot(limitID: "codex", limitName: nil, planType: "pro", windows: [
+                .init(kind: .fiveHour, usedPercent: 100 - remaining, windowMinutes: 300,
+                      resetsAt: now.addingTimeInterval(9_000)),
+                .init(kind: .weekly, usedPercent: 68, windowMinutes: 10_080, resetsAt: now.addingTimeInterval(151_200))
+            ])
+            let model = QuotaBucketSnapshot(limitID: "spark", limitName: "GPT-5.3-Codex-Spark", planType: "pro",
+                                             windows: [.init(kind: .weekly, usedPercent: 20, windowMinutes: 10_080,
+                                                             resetsAt: now.addingTimeInterval(172_800))])
+            await fixture.codexFetcher.setResult(QuotaSnapshot(
+                buckets: [primary, model], defaultLimitID: "codex",
+                fetchedAt: now.addingTimeInterval(-Double(offset) * 60),
+                account: nil, codex: nil, resetCreditsAvailableCount: 3
+            ))
+            store.refresh(trigger: .manual)
+            let deadline = Date().addingTimeInterval(5)
+            while store.isRefreshing || fixture.claude.isRefreshing, Date() < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertEqual(store.connectionState, .connected)
+        }
+        XCTAssertEqual(store.quotaTrends(for: store.viewedBucket)[.fiveHour]?.samples.count, 6)
+        let initialCodex = await fixture.codexFetcher.calls
+        let initialClaude = await fixture.claudeFetcher.calls
+        let cache = directory.appendingPathComponent("codex-quota.json")
+        let originalData = try Data(contentsOf: cache)
+        let state = DashboardWindowState()
+        let dashboard = DashboardView(store: store, windowState: state, chooseCodex: { XCTFail() },
+                                      clearManualCodex: { XCTFail() }, quit: { XCTFail() },
+                                      showFloatingWindow: { XCTFail() }, referenceDate: now)
+        let menu = QuotaPopoverView(store: store, openDashboard: { _ in XCTFail() },
+                                    quit: { XCTFail() }, referenceDate: now, showFloatingWindow: { XCTFail() })
+        for language in [LanguagePreference.simplifiedChinese, .english] {
+            prefs.language = language
+            for dark in [false, true] {
+                prefs.theme = dark ? .terminalDark : .terminalLight
+                for theme in InterfaceTheme.allCases where theme != .classic {
+                    prefs.interfaceTheme = theme
+                    let board = QuotaBoard.current(store: store, popover: true, now: now, timeZone: .current,
+                                                   style: InterfaceStyle(theme, scheme: dark ? .dark : .light))
+                    XCTAssertEqual(board.readings.map(\.remaining), [68, 32, 75.5, 18])
+                    let suffix = "\(theme.rawValue)-\(language.rawValue)-\(dark ? "dark" : "light")"
+                    let small = language == .english
+                    try autoreleasepool {
+                        let measured = ProviderNaturalContentMeasurement {
+                            ThemedPopoverContents(store: store, board: board, more: false,
+                                                  openDashboard: { _ in XCTFail() }, quit: { XCTFail() },
+                                                  collapse: { XCTFail() })
+                                .environment(\.colorScheme, dark ? .dark : .light)
+                                .environment(\.locale, language.locale)
+                        }
+                        settle()
+                        let natural = measured.height()
+                        print("THEME_VIEWPORT \(suffix) \(natural)")
+                        XCTAssertGreaterThan(natural, 150, suffix)
+                        XCTAssertLessThanOrEqual(natural, 480, suffix)
+                        let size = try render(menu, width: 500, dark: dark, language: language,
+                                              name: "panel-" + suffix, output: output,
+                                              scale: small ? nil : 4)
+                        XCTAssertEqual(size.width, 500, accuracy: 1)
+                        XCTAssertLessThanOrEqual(size.height, 532, suffix)
+                        XCTAssertGreaterThan(size.height, 210, suffix)
+                        try render(dashboard.frame(height: small ? 600 : 810),
+                                   width: small ? 900 : 1440, dark: dark, language: language,
+                                   name: "board-" + suffix, output: output, windowed: true,
+                                   scale: small ? nil : 2)
+                    }
+                }
+            }
+        }
+        state.select(section: .display)
+        try render(dashboard.frame(height: 720), width: 1280, dark: true, language: .english,
+                   name: "themes-settings-en", output: output, windowed: true)
+        prefs.language = .simplifiedChinese
+        prefs.theme = .terminalLight
+        prefs.interfaceTheme = .glacier
+        try render(dashboard.frame(height: 600), width: 900, dark: false, language: .simplifiedChinese,
+                   name: "themes-settings-zh", output: output, windowed: true)
+        prefs.popoverTheme = .orbit
+        let expanded = QuotaBoard.current(store: store, popover: true, now: now, timeZone: .current,
+                                          style: InterfaceStyle(.orbit, scheme: .dark))
+        try render(
+            ThemedPopoverContents(store: store, board: expanded, more: true,
+                                  openDashboard: { _ in XCTFail() }, quit: { XCTFail() }, collapse: { XCTFail() })
+                .foregroundStyle(expanded.style.ink)
+                .background(ThemeBackdrop(style: expanded.style)),
+            width: 500, dark: true, language: .simplifiedChinese, name: "themes-more", output: output
+        )
+        prefs.popoverTheme = .ledger
+        prefs.claudePopoverShowsFable = true
+        store.setViewedBucket("spark")
+        let compact = QuotaBoard.current(store: store, popover: true, now: now, timeZone: .current,
+                                         style: InterfaceStyle(.ledger, scheme: .light))
+        let overview = QuotaBoard.current(store: store, popover: false, now: now, timeZone: .current,
+                                          style: InterfaceStyle(.glacier, scheme: .light))
+        XCTAssertEqual(compact.service(.codex)?.windows.map(\.remaining), [80])
+        XCTAssertEqual(overview.service(.codex)?.windows.map(\.remaining), [68, 32])
+        try render(menu, width: 500, dark: false, language: .simplifiedChinese,
+                   name: "themes-fable-panel", output: output)
+        XCTAssertEqual(prefs.menuBarQuotaSelection, .defaultBucket(.weekly))
+        XCTAssertEqual(try Data(contentsOf: cache), originalData)
+        let finalCodex = await fixture.codexFetcher.calls
+        let finalClaude = await fixture.claudeFetcher.calls
+        XCTAssertEqual(initialCodex, finalCodex)
+        XCTAssertEqual(initialClaude, finalClaude)
+    }
+}
+
+extension ProviderViewTests {
+    func testLivePickerUsesFiveThemesAndReturnsToClassicWithoutFetching() async throws {
+        let fixture = try makeFixture(directory: temporaryDirectory())
+        defer { fixture.cleanUp() }
+        let prefs = fixture.preferences
+        prefs.theme = .terminalDark
+        prefs.popoverTheme = .ledger
+        let host = FirstMouseHostingView(rootView: ThemePickerView(preferences: prefs)
+            .frame(width: 1_040))
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        settle()
+        // At this width all six thumbnails occupy one row.
+        for index in [1, 2, 3, 4, 5, 0] {
+            let x = host.bounds.width * (CGFloat(index) + 0.5) / 6
+            try click(at: NSPoint(x: x, y: host.isFlipped ? 60 : host.bounds.height - 60), in: host)
+            settle()
+            XCTAssertEqual(prefs.interfaceTheme, InterfaceTheme.allCases[index])
+            XCTAssertEqual(prefs.resolvedPopoverTheme, .ledger)
+            XCTAssertEqual(prefs.theme, .terminalDark)
+        }
+        let codex = await fixture.codexFetcher.calls
+        let claude = await fixture.claudeFetcher.calls
+        XCTAssertEqual(codex, 0)
+        XCTAssertEqual(claude, 0)
+    }
+
+    func testThemedPartialDataAndSetupArePassive() async throws {
+        let fixture = try makeFixture(directory: temporaryDirectory())
+        defer { fixture.cleanUp() }
+        let store = fixture.store
+        let prefs = fixture.preferences
+        prefs.claudeCLIUsageEnabled = false
+        prefs.language = .simplifiedChinese
+        let host = NSHostingController(rootView: QuotaPopoverView(
+            store: store, openDashboard: { _ in XCTFail("No navigation on render") }, quit: { XCTFail() },
+            referenceDate: reportedAt.addingTimeInterval(900), showFloatingWindow: { XCTFail() }
+        ))
+        let original = store.snapshot
+        for mode in ["weekly-only", "both-waiting", "claude-only", "disabled"] {
+            switch mode {
+            case "both-waiting":
+                prefs.hasChosenIdentityMode = false
+                store.setMonitoringEnabled(true, for: .claude)
+            case "claude-only": store.setMonitoringEnabled(false, for: .codex)
+            case "disabled": store.setMonitoringEnabled(false, for: .claude)
+            default: break
+            }
+            for theme in InterfaceTheme.allCases where theme != .classic {
+                prefs.interfaceTheme = theme
+                let board = QuotaBoard.current(store: store, popover: true, now: reportedAt.addingTimeInterval(900),
+                                               timeZone: .gmt, style: InterfaceStyle(theme, scheme: .light))
+                if mode == "weekly-only" {
+                    XCTAssertEqual(board.readings.map(\.window.kind), [.weekly])
+                    XCTAssertTrue(board.readings.allSatisfy(\.cached))
+                    XCTAssertEqual(store.snapshot, original)
+                } else {
+                    XCTAssertTrue(board.readings.isEmpty)
+                }
+                settle(for: 0.02)
+                let size = host.sizeThatFits(in: NSSize(width: 500, height: 1_200))
+                XCTAssertEqual(size.width, 500, accuracy: 1)
+                XCTAssertGreaterThan(size.height, 80)
+                XCTAssertLessThanOrEqual(size.height, 532)
+            }
+        }
+        let codex = await fixture.codexFetcher.calls
+        let claude = await fixture.claudeFetcher.calls
+        XCTAssertEqual(codex, 0)
+        XCTAssertEqual(claude, 0)
+    }
+}
+
+extension ProviderViewTests {
+    func testReusedPanelReturnsToSummaryAfterClosingMore() async throws {
+        let fixture = try makeFixture(directory: temporaryDirectory())
+        defer { fixture.cleanUp() }
+        fixture.preferences.interfaceTheme = .orbit
+        let session = QuotaPopoverSession()
+        let host = FirstMouseHostingView(rootView: QuotaPopoverView(
+            store: fixture.store, openDashboard: { _ in XCTFail() }, quit: { XCTFail() },
+            referenceDate: reportedAt, showFloatingWindow: { XCTFail() }, session: session
+        ))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 600),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        settle()
+        window.setContentSize(host.fittingSize)
+        settle()
+        let summary = host.fittingSize.height
+        // Press the actual footer and keep the same root and hosting view alive.
+        try click(at: NSPoint(x: host.bounds.maxX - 28, y: host.isFlipped ? host.bounds.maxY - 25 : 25), in: host)
+        settle(for: 0.12)
+        XCTAssertGreaterThan(abs(host.fittingSize.height - summary), 5, "More should change the measured contents")
+        session.willClose()
+        session.didClose()
+        settle(for: 0.12)
+        XCTAssertEqual(host.fittingSize.height, summary, accuracy: 1)
+        let codex = await fixture.codexFetcher.calls
+        let claude = await fixture.claudeFetcher.calls
+        XCTAssertEqual(codex, 0)
+        XCTAssertEqual(claude, 0)
+    }
+
+    func testHistoryWithChartAndFableFitsBeforeScrolling() async throws {
+        let directory = try temporaryDirectory()
+        let fixture = try makeFixture(directory: directory, claudeReportAge: 30_000, allowsCodexSetupFetch: true)
+        defer { fixture.cleanUp() }
+        let prefs = fixture.preferences
+        prefs.claudeCLIUsageEnabled = false
+        prefs.claudeMonitoringEnabled = true
+        let local = try writeAutoCaptionCache(in: directory, includeModel: true, includeFiveHour: true)
+        let original = try Data(contentsOf: local)
+        fixture.claude.start()
+        let history = try XCTUnwrap(fixture.claude.historicalReport)
+        let now = reportedAt.addingTimeInterval(30_000)
+        let store = fixture.store
+        for offset in [30, 20, 10, 0] {
+            let bucket = QuotaBucketSnapshot(limitID: "codex", limitName: nil, planType: "pro", windows: [
+                .init(kind: .weekly, usedPercent: 70 - offset / 10, windowMinutes: 10_080,
+                      resetsAt: now.addingTimeInterval(150_000))
+            ])
+            await fixture.codexFetcher.setResult(QuotaSnapshot(
+                buckets: [bucket], defaultLimitID: "codex", fetchedAt: now.addingTimeInterval(-Double(offset) * 60),
+                account: nil, codex: nil, resetCreditsAvailableCount: 0
+            ))
+            store.refresh(trigger: .manual)
+            let deadline = Date().addingTimeInterval(5)
+            while store.isRefreshing, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertEqual(store.connectionState, .connected)
+        }
+        XCTAssertEqual(store.quotaTrends(for: store.viewedBucket)[.weekly]?.isVisible(at: now), true)
+        let initialCodex = await fixture.codexFetcher.calls
+        let output = try temporaryDirectory()
+        print("CODEX94_THEME_ARCHIVE_DIR=\(output.path)")
+        let panel = QuotaPopoverView(store: store, openDashboard: { _ in XCTFail() }, quit: { XCTFail() },
+                                    referenceDate: now, resetTimeZone: .gmt, showFloatingWindow: { XCTFail() })
+        for language in [LanguagePreference.simplifiedChinese, .english] {
+            prefs.language = language
+            for theme in InterfaceTheme.allCases where theme != .classic {
+                prefs.interfaceTheme = theme
+                prefs.claudePopoverShowsFable = true
+                let board = QuotaBoard.current(store: store, popover: true, now: now, timeZone: .gmt,
+                                               style: InterfaceStyle(theme, scheme: .light))
+                XCTAssertNil(board.service(.claude))
+                let name = "\(theme.rawValue)-\(language.rawValue)"
+                for more in [false, true] {
+                    let content = ThemedPopoverContents(store: store, board: board, more: more,
+                                                        openDashboard: { _ in XCTFail() },
+                                                        quit: { XCTFail() }, collapse: { XCTFail() })
+                        .environment(\.locale, language.locale)
+                    let measurement = ProviderNaturalContentMeasurement { content }
+                    settle()
+                    let height = measurement.height()
+                    print("HISTORY_VIEWPORT \(name) more=\(more) \(height)")
+                    XCTAssertGreaterThan(height, 180, name)
+                    XCTAssertLessThanOrEqual(height, QuotaPopoverLayout.maximumProviderViewportHeight,
+                                             "Keep history, actions and the details disclosure in view: \(name)")
+                }
+                if language == .simplifiedChinese {
+                    let dark = theme == .nightfall || theme == .orbit
+                    try render(panel, width: 500, dark: dark, language: language,
+                               name: "history-" + name, output: output, scale: 2)
+                }
+            }
+        }
+        XCTAssertNil(fixture.claude.snapshot)
+        XCTAssertEqual(fixture.claude.historicalReport, history)
+        XCTAssertEqual(try Data(contentsOf: local), original)
+        let codex = await fixture.codexFetcher.calls
+        let claude = await fixture.claudeFetcher.calls
+        XCTAssertEqual(codex, initialCodex)
+        XCTAssertEqual(claude, 0)
+    }
+
+    func testThemedPanelsKeepClaudeHistoryOutOfCurrentReadings() async throws {
+        let directory = try temporaryDirectory()
+        let fixture = try makeFixture(directory: directory, bothWindows: true, claudeReportAge: 30_000)
+        defer { fixture.cleanUp() }
+        let prefs = fixture.preferences
+        prefs.claudeCLIUsageEnabled = false
+        prefs.claudeMonitoringEnabled = true
+        let cache = try writeAutoCaptionCache(in: directory, includeModel: true, includeFiveHour: true)
+        let before = try Data(contentsOf: cache)
+        fixture.claude.start()
+        let history = try XCTUnwrap(fixture.claude.historicalReport)
+        let date = reportedAt.addingTimeInterval(30_000)
+        let output = try temporaryDirectory()
+        print("CODEX94_THEME_HISTORY_DIR=\(output.path)")
+        let panel = QuotaPopoverView(store: fixture.store, openDashboard: { _ in XCTFail() }, quit: { XCTFail() },
+                                     referenceDate: date, showFloatingWindow: { XCTFail() })
+        for theme in InterfaceTheme.allCases where theme != .classic {
+            prefs.interfaceTheme = theme
+            prefs.claudePopoverShowsFable = true
+            let board = QuotaBoard.current(store: fixture.store, popover: true, now: date, timeZone: .gmt,
+                                           style: InterfaceStyle(theme, scheme: .light))
+            XCTAssertNil(board.service(.claude))
+            XCTAssertTrue(board.readings.allSatisfy { $0.id.provider == .codex && $0.cached && $0.trend == nil })
+            let size = try render(panel, width: 500, dark: false, language: .english,
+                                  name: "historical-" + theme.rawValue, output: output)
+            XCTAssertEqual(size.width, 500, accuracy: 1)
+            XCTAssertLessThanOrEqual(size.height, 532)
+            XCTAssertNil(fixture.claude.snapshot)
+            XCTAssertEqual(fixture.claude.historicalReport, history)
+        }
+        XCTAssertEqual(try Data(contentsOf: cache), before)
+        let calls = await fixture.claudeFetcher.calls
+        XCTAssertEqual(calls, 0)
+    }
+}
+
+extension ProviderViewTests {
+    func testThemedOverviewExposesLowModelWithoutChangingPanelSelection() async throws {
+        let directory = try temporaryDirectory()
+        let fixture = try makeFixture(directory: directory)
+        defer { fixture.cleanUp() }
+        let prefs = fixture.preferences
+        prefs.codexMonitoringEnabled = false
+        prefs.claudeMonitoringEnabled = true
+        prefs.claudeCLIUsageEnabled = false
+        prefs.interfaceTheme = .glacier
+        prefs.language = .simplifiedChinese
+        _ = try writeAutoCaptionCache(in: directory, includeModel: true, includeFiveHour: true)
+        fixture.claude.start()
+        let now = reportedAt.addingTimeInterval(10)
+        let board = QuotaBoard.current(store: fixture.store, popover: true, now: now, timeZone: .gmt,
+                                       style: InterfaceStyle(.glacier, scheme: .light))
+        XCTAssertEqual(board.readings.map(\.remaining), [80, 60])
+        let output = try temporaryDirectory()
+        print("CODEX94_THEME_MODEL_DIR=\(output.path)")
+        let overview = ThemedOverview(store: fixture.store, openSection: { _ in XCTFail() },
+                                      referenceDate: now, timeZone: .gmt)
+        try render(overview.frame(height: 600).background(ThemeBackdrop(style: board.style)),
+                   width: 680, dark: false, language: prefs.language, name: "model-warning", output: output)
+        XCTAssertFalse(prefs.claudePopoverShowsFable)
+        let calls = await fixture.claudeFetcher.calls
+        XCTAssertEqual(calls, 0)
+    }
 }

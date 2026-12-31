@@ -8,6 +8,7 @@ struct TokenUsageImageExportControls: View {
     let fetchedAt: Date
     let isStale: Bool
     var isRefreshing = false
+    @Environment(\.interfaceTheme) private var interfaceTheme
     @Environment(\.colorScheme) private var colorScheme
     @State private var isExporting = false
     @State private var document: TokenUsageImageDocument?
@@ -69,7 +70,7 @@ struct TokenUsageImageExportControls: View {
     private func render() throws -> Data {
         try TokenUsageImageExport.png(
             presentation: presentation, language: language, style: style,
-            fetchedAt: fetchedAt, isStale: isStale, colorScheme: colorScheme
+            fetchedAt: fetchedAt, isStale: isStale, colorScheme: colorScheme, interfaceTheme: interfaceTheme
         )
     }
 }

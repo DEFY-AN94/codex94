@@ -7,6 +7,10 @@ struct TokenUsageChartView: View {
     let style: TokenUsageChartStyle
     let isInteractive: Bool
 
+    @Environment(\.interfaceTheme) private var interfaceTheme
+    @Environment(\.colorScheme) private var scheme
+    private var colors: InterfaceStyle { InterfaceStyle(interfaceTheme, scheme: scheme) }
+
     @State private var hoveredDate: Date?
     @State private var pinnedDate: Date?
 
@@ -67,7 +71,7 @@ struct TokenUsageChartView: View {
                             if day.tokens == 0 {
                                 PointMark(x: .value(dateLabel, day.plotDate), y: .value(tokenLabel, 0))
                                     .symbolSize(16)
-                                    .foregroundStyle(Color.blue.opacity(0.7))
+                                    .foregroundStyle(colors.chartInk.opacity(0.7))
                                     .accessibilityHidden(true)
                             }
                         }
@@ -88,7 +92,7 @@ struct TokenUsageChartView: View {
                         ForEach(presentation.visibleDays) { day in
                             PointMark(x: .value(dateLabel, day.plotDate), y: .value(tokenLabel, day.tokens))
                                 .symbolSize(isActive(day.date) ? 56 : 22)
-                                .foregroundStyle(Color.cyan)
+                                .foregroundStyle(colors.chartHighlight)
                                 .opacity(activeDate == nil || isActive(day.date) ? 1 : 0.55)
                                 .accessibilityLabel(Text(verbatim: TokenUsageFormatting.date(day.date, language: language)))
                                 .accessibilityValue(Text(verbatim: TokenUsageFormatting.number(day.tokens, language: language)))
@@ -96,7 +100,7 @@ struct TokenUsageChartView: View {
                     }
                     if let activeDate {
                         RuleMark(x: .value(dateLabel, TokenUsagePresentation.plotDate(for: activeDate)))
-                            .foregroundStyle(Color.blue.opacity(0.6))
+                            .foregroundStyle(colors.chartInk.opacity(0.6))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                             .accessibilityHidden(true)
                     }
@@ -179,7 +183,7 @@ struct TokenUsageChartView: View {
     }
 
     private var chartGradient: LinearGradient {
-        LinearGradient(colors: [.cyan, .blue], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [colors.chartHighlight, colors.chartInk], startPoint: .top, endPoint: .bottom)
     }
 
     private var selectionDetails: some View {
@@ -196,7 +200,7 @@ struct TokenUsageChartView: View {
                     Text("usage.chart.noRecord").foregroundStyle(.secondary)
                 }
             } else {
-                Image(systemName: "cursorarrow.rays").foregroundStyle(.blue)
+                Image(systemName: "cursorarrow.rays").foregroundStyle(colors.chartInk)
                     .accessibilityHidden(true)
                 Text("usage.chart.inspect").foregroundStyle(.secondary)
             }

@@ -71,11 +71,15 @@ struct ClaudeReadOnceActionContent: View {
                 }
                 Spacer(minLength: 0)
             }
-            Label(compact ? LocalizedStringKey("claude.cliUsage.readOnce.warning") : "claude.cliUsage.readOnce.help",
-                  systemImage: "exclamationmark.triangle.fill")
-                .font(.caption).foregroundStyle(.orange)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("claude-cli-read-once-warning")
+            Label {
+                Text(compact ? LocalizedStringKey("claude.cliUsage.readOnce.warning") : "claude.cliUsage.readOnce.help")
+                    .foregroundStyle(.primary)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }
+            .font(.caption.weight(.medium))
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("claude-cli-read-once-warning")
             if regularCLIEnabled {
                 Text("claude.cliUsage.backgroundEnabled")
                     .font(.caption).foregroundStyle(.secondary)

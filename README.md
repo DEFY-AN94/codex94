@@ -64,6 +64,38 @@ default. After verifying that directory, add `--use-current-codex-home` to
 use it for one read. If the selected directory is missing or invalid, the
 probe stops without falling back to the default login.
 
+## Interface themes in the development build
+
+**4.4.0 (38) is an unreleased candidate.** The stable DMG above remains 4.3.3.
+Open **Dashboard → Display**. Pick an **Interface theme** to change the
+layout, or stay on **Classic** to keep the original views. **Appearance**
+retains your existing system, light or dark setting. Layout changes fade
+between colors unless Reduce Motion is on.
+
+| Theme | Overview and menu bar panel |
+| --- | --- |
+| Grove | Compare the two services with a separate ring for each reported window. |
+| Nightfall | Select a remaining percentage to inspect its recent readings and forecast. |
+| Ledger | Compare percentages and reset times in aligned rows. Collapse a service in Overview. |
+| Glacier | Read the five-hour and weekly meters side by side in Overview and in compact rows in the panel. |
+| Orbit | Switch the large double ring between services. The outer track represents five hours and the inner track the week when both are available. |
+
+**Menu bar panel** follows the interface theme by default. You can also
+pin a different style here. In a new panel, use **More actions** for the
+one-time Claude CLI read, display settings or Quit. The CLI action can
+consume Tokens and quota. **Quota details** includes full reset times and
+forecast explanations. The panel identifies the Claude source and report age.
+When a current model limit is low, the collapsed model list names the most
+constrained model and its window. Switching themes leaves your menu bar
+selection, status colors, language and refresh settings intact. See the
+[candidate checklist](docs/4.4.0-ACCEPTANCE.md).
+
+When the last Claude report has expired, each new layout shows a **Last
+usage record** with neutral meters, the report time and **Current quota
+unknown**. These historical readings never trigger alerts or forecasts.
+Reopening the panel returns to its summary. A click during the closing
+animation opens it again as soon as the animation finishes.
+
 ## Screenshots
 
 **Codex alone** and **Codex with Claude Code** during 4.3.2 (36) testing.

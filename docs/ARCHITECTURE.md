@@ -8,6 +8,32 @@ unpublished `4.0.2 (23)` work carried into 4.1.0.
 Test results and final package acceptance are separate evidence; this document
 defines component responsibilities, not a substitute for those records.
 
+## 4.4.0 candidate — interface themes
+
+- `PreferencesStore.theme` still controls AppKit appearance. The optional
+  `popoverTheme` overrides `interfaceTheme` for the panel only. A style change
+  keeps the window controller and data stores alive. Only the paint layers
+  and preview transition. Classic uses the existing sidebar and quota views.
+- `QuotaBoard` projects enabled providers' reported windows. Overview takes
+  the first displayable Codex bucket with data, the popover takes the browsed
+  bucket, and Claude uses its shared windows. Each reading carries a provider,
+  bucket and window identity. Local focus in Nightfall and Orbit has no path
+  back to menu-bar selection. `ThemedClaudeHistory` consumes the card's
+  existing history decision and model visibility. Its neutral meters use
+  historical percentages directly and never create live quota windows.
+- `AppDelegate` forwards native close events to `QuotaPopoverSession`.
+  The session resets the themed view identity at did-close and consumes a
+  pending toggle once. Display changes and closing the panel do not replace
+  the hosting controller, provider stores or saved model selection.
+- `QuotaBoardLayout` and `ThemedPopoverContents` share percentage, meter,
+  timing and accessible reset presentation. A local time redraw never fetches.
+  The panel retains the fixed width and bounded service viewport with commands
+  below it. More actions reuses the same single-read warning and store method.
+- Token views and offscreen PNG rendering receive the same color theme.
+  The native status item retains its separate layout and four user color roles.
+  Preferences, cached data and generated screenshots never supply executable
+  theme code or external resources.
+
 ## 4.3.3 — quota feedback and account boundaries
 
 - `QuotaTrend.assessment(at:)` supplies both an estimate and the reasons it

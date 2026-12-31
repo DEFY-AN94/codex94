@@ -26,7 +26,9 @@ struct TokenUsageView: View {
 
                 if let snapshot = store.snapshot {
                     snapshotContext(snapshot)
-                    TokenUsageSummaryView(summary: snapshot.summary, language: language)
+                    if preferences.interfaceTheme == .classic {
+                        TokenUsageSummaryView(summary: snapshot.summary, language: language)
+                    }
 
                     TokenUsageSurface {
                         VStack(alignment: .leading, spacing: 18) {
@@ -51,6 +53,10 @@ struct TokenUsageView: View {
                                 )
                             }
                         }
+                    }
+
+                    if preferences.interfaceTheme != .classic {
+                        TokenUsageSummaryView(summary: snapshot.summary, language: language)
                     }
 
                     if !presentation.visibleDays.isEmpty {
@@ -104,6 +110,7 @@ struct TokenUsageView: View {
             .padding(28)
         }
         .environment(\.locale, language.locale)
+        .environment(\.interfaceTheme, preferences.interfaceTheme)
         .accessibilityIdentifier("token-usage-page")
         .task { store.loadIfNeeded() }
     }
@@ -215,7 +222,7 @@ struct TokenUsageView: View {
         VStack(spacing: 12) {
             Image(systemName: "chart.bar.xaxis")
                 .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.blue.opacity(0.65))
+                .foregroundStyle(preferences.interfaceTheme == .classic ? Color.blue.opacity(0.65) : Color.secondary)
             Text(LocalizedStringKey(snapshot.dailyUsageBuckets == nil ? "usage.empty.notProvided" :
                 (snapshot.dailyUsageBuckets?.isEmpty == false ? "usage.empty.range" : "usage.empty.noRecords")))
                 .font(.callout)

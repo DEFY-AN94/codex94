@@ -8,39 +8,52 @@ struct DashboardView: View {
     let clearManualCodex: () -> Void
     let quit: () -> Void
     var showFloatingWindow: (() -> Void)? = nil
+    var referenceDate: Date? = nil
 
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+
+    private var style: InterfaceStyle {
+        InterfaceStyle(store.preferences.interfaceTheme, scheme: scheme, highContrast: contrast == .increased)
+    }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             VStack(spacing: 0) {
-                List(DashboardSection.primarySections, selection: $windowState.selection) { section in
-                    Label(section.titleKey, systemImage: section.systemImage)
-                        .tag(section)
-                }
-                .listStyle(.sidebar)
+                if style.theme == .classic {
+                    List(DashboardSection.primarySections, selection: $windowState.selection) { section in
+                        Label(section.titleKey, systemImage: section.systemImage)
+                            .tag(section)
+                    }
+                    .listStyle(.sidebar)
 
-                Divider()
+                    Divider()
 
-                Button {
-                    windowState.select(section: .about)
-                } label: {
-                    Label(DashboardSection.about.titleKey, systemImage: DashboardSection.about.systemImage)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 8)
-                        .frame(height: 28)
-                        .contentShape(Rectangle())
+                    Button {
+                        windowState.select(section: .about)
+                    } label: {
+                        Label(DashboardSection.about.titleKey, systemImage: DashboardSection.about.systemImage)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 8)
+                            .frame(height: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(windowState.selection == .about ? Color.white : Color.primary)
+                    .background {
+                        RoundedRectangle(cornerRadius: 5)
+                            .fill(windowState.selection == .about ? Color.accentColor : Color.clear)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 8)
+                    .accessibilityAddTraits(windowState.selection == .about ? .isSelected : [])
+                } else {
+                    ThemedSidebar(windowState: windowState, style: style)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(windowState.selection == .about ? Color.white : Color.primary)
-                .background {
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(windowState.selection == .about ? Color.accentColor : Color.clear)
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 8)
-                .accessibilityAddTraits(windowState.selection == .about ? .isSelected : [])
             }
+            .background { backdrop(sidebar: true) }
             .frame(minWidth: 190, idealWidth: 230, maxWidth: 280)
             .navigationTitle("Codex94")
             .navigationSplitViewColumnWidth(min: 190, ideal: 230, max: 280)
@@ -49,8 +62,13 @@ struct DashboardView: View {
             Group {
                 switch windowState.resolvedSelection {
                 case .overview:
-                    OverviewView(store: store, openProviderSettings: { windowState.select(section: .providers) },
-                                 openConnection: { windowState.select(section: .connection) })
+                    if style.theme == .classic {
+                        OverviewView(store: store, openProviderSettings: { windowState.select(section: .providers) },
+                                     openConnection: { windowState.select(section: .connection) }, referenceDate: referenceDate)
+                    } else {
+                        ThemedOverview(store: store, openSection: { windowState.select(section: $0) },
+                                       referenceDate: referenceDate)
+                    }
                 case .usage:
                     if store.preferences.codexMonitoringEnabled {
                         if store.preferences.hasChosenIdentityMode {
@@ -89,6 +107,7 @@ struct DashboardView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { backdrop(sidebar: false) }
         }
         .toolbar {
             ToolbarItem(id: "sidebar-toggle", placement: .navigation) {
@@ -130,7 +149,20 @@ struct DashboardView: View {
                 .help("command.quit")
             }
         }
+        .tint(style.theme == .classic ? nil : style.accent)
+        .environment(\.interfaceTheme, style.theme)
         .codex94Environment(store.preferences)
+    }
+
+    // Only the paint layer changes identity. A theme switch must never restart a
+    // page task, lose navigation/keyboard focus or renew a provider request.
+    private func backdrop(sidebar: Bool) -> some View {
+        ZStack {
+            ThemeBackdrop(style: style, sidebar: sidebar)
+                .id(style.theme)
+                .transition(.opacity)
+        }
+        .animation(InterfaceTheme.transition(reduceMotion: reduceMotion), value: style.theme)
     }
 
     private var sidebarIsVisible: Bool {
