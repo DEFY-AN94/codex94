@@ -1,6 +1,6 @@
 # Security
 
-## 4.4.0 candidate — local interface themes
+## 4.4.0 — local interface themes
 
 Both style preferences select built-in SwiftUI views from a closed list.
 There is no theme file loader, downloaded asset, new entitlement or provider
@@ -337,15 +337,15 @@ checked for integrity, runtime, no Team ID, and no entitlement keys. This does
 not establish publisher identity or Apple trust, and macOS may block the first
 launch.
 
-Verify `Codex94-4.3.3-SHA256SUMS.txt` before opening the DMG. The optional
+Verify `Codex94-4.4.0-SHA256SUMS.txt` before opening the DMG. The optional
 GitHub command can verify repository/workflow/commit provenance for the exact DMG:
 
 ```bash
-gh attestation verify Codex94-4.3.3-macos-universal-unnotarized.dmg \
+gh attestation verify Codex94-4.4.0-macos-universal-unnotarized.dmg \
   -R DEFY-AN94/codex94 \
   --signer-workflow DEFY-AN94/codex94/.github/workflows/ci.yml \
   --source-ref refs/heads/main \
-  --source-digest e3377ace0c60aade0303dd2d4ca5f274383733b0 \
+  --source-digest dd8fdb68e40c5cb30d3766c24239acc65cf4d388 \
   --deny-self-hosted-runners
 ```
 
@@ -487,8 +487,8 @@ Version `4.0.1 (22)` uses passive Claude reports by default with explicit
 report-stream adoption and a separate default-off CLI reader. The retained
 `v4.0.0` tag identifies an unpublished candidate, not a supported stable release.
 
-The supported published stable version is [`v4.3.3 (37)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3),
-released on 2026-12-31 (Australia/Melbourne).
+The supported published stable version is [`v4.4.0 (38)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0),
+released on 2027-01-01 (Australia/Melbourne).
 Feature branches and `main` may contain development work that has not passed
 release acceptance. Current stable-version links identify the published release.
 Version `3.1.4` adjusts bounded quota deadlines and permits three extra
@@ -514,7 +514,7 @@ visually and privacy reviewed. Contributor validation guidance is documented in
 security or release evidence. Every release candidate needs its own checks,
 candidate App acceptance (before Ready unless the maintainer explicitly
 authorizes another order), and final CI artifact/tag/Release verification and
-maintainer acceptance before publication. The [4.3.3 release record](docs/RELEASING.md#433-release-verification--2026-12-31)
+maintainer acceptance before publication. The [4.4.0 release record](docs/RELEASING.md#440-release-verification--2027-01-01)
 documents the final package checks and the limits of local acceptance.
 The installed App matched all eight files from the verified final DMG.
 First-launch Gatekeeper behavior remains unverified.
