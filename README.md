@@ -55,14 +55,22 @@ quota and in-memory Token statistics, then checks once with existing permissions
 Claude checks local files only and waits for reports newer than the switch
 during this run. The action leaves login, connection and CLI settings unchanged.
 
-[Acceptance evidence](docs/4.3.3-ACCEPTANCE.md) · [Windows one-shot CLI experiment](windows/README.md)
+[4.3.3 acceptance evidence](docs/4.3.3-ACCEPTANCE.md)
 
-Windows validation is separate from the macOS download. It has no background
-monitoring, automatic discovery or access to stored login credentials.
-If your terminal already sets a nonempty `CODEX_HOME`, the probe stops by
-default. After verifying that directory, add `--use-current-codex-home` to
-use it for one read. If the selected directory is missing or invalid, the
-probe stops without falling back to the default login.
+## Windows tray preview
+
+The [Windows 0.2.0 preview](windows/README.md) offers lightweight and
+self-contained x64 builds. Show the remaining Codex percentage, a ring or
+dual rings on the tray icon. Drag, pin or expand the floating strip. Choose
+**Find desktop CLI** or **Browse**, verify the executable and any custom
+`CODEX_HOME`, then connect. **Display & refresh** offers 1, 5, 15 or 30 minutes
+(default 5) and manual mode. Network failures retain the previous reading
+and show the next automatic retry. A successful retry resumes the chosen
+interval. Explicit sign-in or access errors pause automatic refresh.
+Settings save automatically. Remembering the desktop connection is opt-in.
+Only the CLI handles sign-in and may go online.
+**View demo** uses examples only. Windows has no Claude integration, quota
+history or automatic installation. The Mac DMG is unchanged.
 
 ## Interface themes in the development build
 
