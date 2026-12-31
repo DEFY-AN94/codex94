@@ -6,7 +6,11 @@ set and installation instructions, see [README.md](README.md) or
 evidence lives in [docs/RELEASING.md](docs/RELEASING.md). Historical validation
 below applies only to its recorded version and does not validate later releases.
 
-## 4.4.0 (38) - Unreleased
+## 4.4.0 - 2027-01-01
+
+Version `4.4.0 (38)` follows 4.3.3 (37). Release dates use Australia/Melbourne.
+See the [candidate checks](docs/4.4.0-ACCEPTANCE.md) and
+[release record](docs/RELEASING.md#440-candidate-scope).
 
 ### Added
 
@@ -30,8 +34,7 @@ below applies only to its recorded version and does not validate later releases.
   statistics and use the chosen chart colors for PNG export and clipboard.
   The floating strip adopts the interface background while preserving sizing.
 - Keep provider permissions, model selection, freshness, forecast eligibility,
-  alert thresholds, CLI policy and the quota cache unchanged. See the
-  [acceptance checklist](docs/4.4.0-ACCEPTANCE.md).
+  alert thresholds, CLI policy and the quota cache unchanged.
 
 ### Fixed
 

@@ -35,14 +35,35 @@ the maintainer explicitly authorizes a different order, as recorded for the
 
 ## 4.4.0 candidate scope
 
-The unreleased 4.4.0 (38) candidate adds five optional Dashboard and menu
-panel themes on top of 4.3.3 (37). Gate 1 covers the feature branch and
-Draft PR only. The [acceptance checklist](4.4.0-ACCEPTANCE.md) separates
-synthetic checks, maintainer acceptance of the PR candidate, and future
-final-main package and installation checks. Record the exact candidate
-commit, merge ref/tree, run, checks and hashes on the Draft. Leave download
-links and previous release records in place. A rollback to 4.3.3 ignores
-the new theme keys and retains the existing appearance and quota cache.
+[PR #88](https://github.com/DEFY-AN94/codex94/pull/88) added five optional
+Dashboard and menu panel themes to 4.3.3 (37). The PR head
+`1a8c36555e998572ede37c9b15f61e3cc3ed89e1`, its
+[tested merge](https://github.com/DEFY-AN94/codex94/actions/runs/52997352475)
+`fedad4d9bb556461b15671fccc939fd2e4d1ba24` and the squash commit
+`ac045f905ff750f38a4d9750b8ffa4e6b19d76ad` share tree
+`c74c02df2e074e0c0a7c0dabff680ddc26406ce2`.
+
+The maintainer authorized local replacement and delegated the
+[candidate checks](4.4.0-ACCEPTANCE.md). The installed local Release build
+from `59dda19` matched the PR head's local rebuild across all eight files.
+Its executable SHA-256 was
+`710adbc9410fc5ffae2711a0b9fdfac66904acb85071d8b259c20bfed29328bf`.
+The separate [hosted PR package](https://github.com/DEFY-AN94/codex94/actions/runs/52997352475/artifacts/18344975939)
+had executable SHA-256
+`808aab30d9fde30cd808250f7e0c896d447f2c1b19d3455b1cd8e7c433e0c804`
+and DMG SHA-256
+`d590d1ca2b0e04442415270ab4a73865941e16a54b5a9a9e3aa42c0b57273bd2`.
+Both toolchains ran 809 XCTest cases, with one existing key-window skip
+and zero failures. All five hosted UI scenarios and the Windows probe
+passed. [CodeQL](https://github.com/DEFY-AN94/codex94/actions/runs/52997345211)
+passed for Actions, Python and Swift.
+
+The maintainer confirmed 2027-01-01 (Australia/Melbourne) and authorized
+the date review, annotated tag, two-asset Draft, final installation checks,
+publication as Latest and the subsequent documentation review. Final
+package and installation checks are separate from the PR evidence above.
+For rollback, 4.3.3 ignores the new theme preferences and retains the
+existing appearance and quota cache.
 
 ## 4.3.3 candidate scope
 
