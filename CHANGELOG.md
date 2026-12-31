@@ -8,9 +8,10 @@ below applies only to its recorded version and does not validate later releases.
 
 ## 4.3.3 - 2026-12-31
 
-Version `4.3.3 (37)` follows 4.3.2 (36). Release dates use Australia/Melbourne.
+[4.3.3 (37)](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)
+was published on the date above (Australia/Melbourne), following 4.3.2 (36).
 See the [candidate checks](docs/4.3.3-ACCEPTANCE.md) and
-[release record](docs/RELEASING.md#433-candidate-scope).
+[release record](docs/RELEASING.md#433-release-verification--2026-12-31).
 
 ### Added
 

@@ -7,9 +7,9 @@
 **在 Mac 菜单栏查看 Codex 和 Claude Code 还剩多少额度、何时重置。**
 点击菜单栏图标即可查看报告时间，打开仪表盘可对比各个额度窗口和 Codex Token 用量。无需常驻 Dock。
 
-[下载稳定版 4.3.2 (36) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-macos-universal-unnotarized.dmg)
-· [下载 SHA-256 校验文件](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-SHA256SUMS.txt)
-· [核验与安装](#安装) · [源码与发布记录](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)
+[下载稳定版 4.3.3 (37) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.3/Codex94-4.3.3-macos-universal-unnotarized.dmg)
+· [下载 SHA-256 校验文件](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.3/Codex94-4.3.3-SHA256SUMS.txt)
+· [核验与安装](#安装) · [源码与发布记录](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)
 
 > DMG 未签名、未经过 Apple 公证，内部 App 仅为 ad-hoc 签名。请先核验文件，再决定是否打开。
 > 这是独立的非官方项目，与 OpenAI、Anthropic 无隶属关系，也未获其认可或赞助。
@@ -36,12 +36,9 @@
 同一周期内，重置时间相对首份报告前后偏差不超过 1 秒时，趋势会保留。
 估算采用最新报告的重置时间。趋势功能不会额外发起请求、发送通知或保存历史记录。
 
-[4.3.2 更新记录](CHANGELOG.md#432---2026-12-29) · [发布核验记录](docs/RELEASING.md#432-release-verification--2026-12-29)
+[4.3.3 更新记录](CHANGELOG.md#433---2026-12-31) · [发布核验记录](docs/RELEASING.md#433-release-verification--2026-12-31)
 
-### 候选版 · 4.3.3 (37)
-
-[4.3.3 更新](CHANGELOG.md#433---2026-12-31) 计划于 2026-12-31（墨尔本时间）发布。
-正式发布前，稳定版下载仍指向 4.3.2。
+### 预测提示与账号切换
 
 总览和弹出面板会解释预测为何没有出现，包括样本不足、变化过小和报告过期。
 15 分钟与 30 分钟的刷新选项会说明预测何时可能消失。遇到暂不支持的额度窗口时，
@@ -55,7 +52,7 @@ Codex 同时清除保存的额度和内存中的 Token 统计，再按原有权�
 Claude 仅检查本地文件，本次运行等待换号后产生的新报告。
 操作不会更改登录、已有连接或 CLI 设置。
 
-[候选版验收清单](docs/4.3.3-ACCEPTANCE.md) · [Windows 单次读取实验](windows/README.md)
+[验收范围](docs/4.3.3-ACCEPTANCE.md) · [Windows 单次读取实验](windows/README.md)
 
 Windows 实验独立于 macOS 安装包，不在后台监控，不自动查找程序，不直接读取登录凭据。
 终端已设置非空的 `CODEX_HOME` 时，探针默认停止。核实该目录后，可添加
@@ -231,8 +228,8 @@ Claude 监控每次只显示**一份已接受的报告**：
 
 ## 安装
 
-已发布稳定版为 [`v4.3.2 (36)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)，
-于 **2026-12-29**（墨尔本时间）发布，提供 Universal 2 DMG 和同一附注标签的源码。
+已发布稳定版为 [`v4.3.3 (37)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)，
+于 **2026-12-31**（墨尔本时间）发布，提供 Universal 2 DMG 和同一附注标签的源码。
 下方下载链接和克隆命令都指向该版本。后续文档更新不会移动标签或替换已发布的文件。
 
 DMG **未签名，也未经过 Apple 公证**。内部 App 只有 ad-hoc Hardened Runtime 签名，
@@ -259,27 +256,27 @@ Codex94 可以使用 `/Applications/ChatGPT.app` 或 `/Applications/Codex.app`
 
 ### 安装 Universal DMG
 
-请从 [`v4.3.2` Release 页面](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)
+请从 [`v4.3.3` Release 页面](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)
 下载以下两个正式资产：
 
-- `Codex94-4.3.2-macos-universal-unnotarized.dmg`
-- `Codex94-4.3.2-SHA256SUMS.txt`
+- `Codex94-4.3.3-macos-universal-unnotarized.dmg`
+- `Codex94-4.3.3-SHA256SUMS.txt`
 
 DMG 支持 Apple Silicon（`arm64`）与 Intel（`x86_64`），最低系统为 macOS 14。
 打开前先验证 checksum：
 
 ```bash
-shasum -a 256 -c Codex94-4.3.2-SHA256SUMS.txt
+shasum -a 256 -c Codex94-4.3.3-SHA256SUMS.txt
 ```
 
 如已安装 GitHub CLI，还可验证该 DMG 来自本仓库的 GitHub workflow 与提交：
 
 ```bash
-gh attestation verify Codex94-4.3.2-macos-universal-unnotarized.dmg \
+gh attestation verify Codex94-4.3.3-macos-universal-unnotarized.dmg \
   -R DEFY-AN94/codex94 \
   --signer-workflow DEFY-AN94/codex94/.github/workflows/ci.yml \
   --source-ref refs/heads/main \
-  --source-digest 5cfb4ae67fd5cfb7f0b01c9dee2c4e5fef5ee336 \
+  --source-digest e3377ace0c60aade0303dd2d4ca5f274383733b0 \
   --deny-self-hosted-runners
 ```
 
@@ -300,7 +297,7 @@ Attestation 只证明构建来源，不代表 Apple 签名、公证、恶意软�
 仓库公开，无需 GitHub 认证。Clone 当前已发布的稳定源码标签：
 
 ```bash
-git clone --branch v4.3.2 --depth 1 https://github.com/DEFY-AN94/codex94.git
+git clone --branch v4.3.3 --depth 1 https://github.com/DEFY-AN94/codex94.git
 ```
 
 然后构建所选标签：

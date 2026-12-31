@@ -7,9 +7,9 @@
 **See how much Codex and Claude Code quota is left and when it resets, right in your Mac menu bar.**
 Click for report age, or open the Dashboard to compare quota windows and Codex Token usage. No Dock icon required.
 
-[Download stable 4.3.2 (36) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-macos-universal-unnotarized.dmg)
-· [SHA-256 checksum](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.2/Codex94-4.3.2-SHA256SUMS.txt)
-· [Verify and install](#installation) · [Source and release notes](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2)
+[Download stable 4.3.3 (37) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.3/Codex94-4.3.3-macos-universal-unnotarized.dmg)
+· [SHA-256 checksum](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.3/Codex94-4.3.3-SHA256SUMS.txt)
+· [Verify and install](#installation) · [Source and release notes](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)
 
 > The DMG is unsigned and unnotarized. The App has an ad-hoc signature only. Verify both files before opening.
 > Codex94 is independent and unofficial, with no affiliation, endorsement or sponsorship from OpenAI or Anthropic.
@@ -36,12 +36,9 @@ The estimate disappears when the latest report is ten minutes old. A detected ac
 Within a cycle, the trend tolerates a one-second shift in either direction from the first reported reset time.
 The estimate uses the latest reset time. Trends add no requests, notifications or saved history.
 
-[4.3.2 changes](CHANGELOG.md#432---2026-12-29) · [Verification record](docs/RELEASING.md#432-release-verification--2026-12-29)
+[4.3.3 changes](CHANGELOG.md#433---2026-12-31) · [Verification record](docs/RELEASING.md#433-release-verification--2026-12-31)
 
-### Release candidate · 4.3.3 (37)
-
-The [4.3.3 changes](CHANGELOG.md#433---2026-12-31) are scheduled for
-2026-12-31 (Australia/Melbourne). Stable downloads stay on 4.3.2 until publication.
+### Forecast hints and account changes
 
 Overview and the popover explain missing forecasts, including sparse readings,
 little movement and old reports. The 15- and 30-minute refresh options explain
@@ -58,7 +55,7 @@ quota and in-memory Token statistics, then checks once with existing permissions
 Claude checks local files only and waits for reports newer than the switch
 during this run. The action leaves login, connection and CLI settings unchanged.
 
-[Candidate checklist](docs/4.3.3-ACCEPTANCE.md) · [Windows one-shot CLI experiment](windows/README.md)
+[Acceptance evidence](docs/4.3.3-ACCEPTANCE.md) · [Windows one-shot CLI experiment](windows/README.md)
 
 Windows validation is separate from the macOS download. It has no background
 monitoring, automatic discovery or access to stored login credentials.
@@ -290,8 +287,8 @@ can start; repeated one-time clicks do not queue extra reads.
 ## Installation
 
 The published stable release is
-[`v4.3.2 (36)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2),
-released on **2026-12-29** (Australia/Melbourne), with a Universal 2 DMG and source
+[`v4.3.3 (37)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3),
+released on **2026-12-31** (Australia/Melbourne), with a Universal 2 DMG and source
 from the same annotated tag. The download and clone instructions below use
 that release. Later documentation commits leave the tag and assets unchanged.
 
@@ -325,27 +322,27 @@ precedence; an invalid manual choice is not silently bypassed.
 ### Install the Universal DMG
 
 Download both stable assets from the
-[`v4.3.2` release page](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2):
+[`v4.3.3` release page](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3):
 
-- `Codex94-4.3.2-macos-universal-unnotarized.dmg`
-- `Codex94-4.3.2-SHA256SUMS.txt`
+- `Codex94-4.3.3-macos-universal-unnotarized.dmg`
+- `Codex94-4.3.3-SHA256SUMS.txt`
 
 The DMG supports Apple Silicon (`arm64`) and Intel (`x86_64`) on macOS
 14 or later. Verify the checksum before opening it:
 
 ```bash
-shasum -a 256 -c Codex94-4.3.2-SHA256SUMS.txt
+shasum -a 256 -c Codex94-4.3.3-SHA256SUMS.txt
 ```
 
 If you have the GitHub CLI, verify that the exact DMG came from this
 repository's GitHub workflow and commit:
 
 ```bash
-gh attestation verify Codex94-4.3.2-macos-universal-unnotarized.dmg \
+gh attestation verify Codex94-4.3.3-macos-universal-unnotarized.dmg \
   -R DEFY-AN94/codex94 \
   --signer-workflow DEFY-AN94/codex94/.github/workflows/ci.yml \
   --source-ref refs/heads/main \
-  --source-digest 5cfb4ae67fd5cfb7f0b01c9dee2c4e5fef5ee336 \
+  --source-digest e3377ace0c60aade0303dd2d4ca5f274383733b0 \
   --deny-self-hosted-runners
 ```
 
@@ -369,7 +366,7 @@ This public repository needs no GitHub authentication. Clone the published
 stable source tag:
 
 ```bash
-git clone --branch v4.3.2 --depth 1 https://github.com/DEFY-AN94/codex94.git
+git clone --branch v4.3.3 --depth 1 https://github.com/DEFY-AN94/codex94.git
 ```
 
 Then build the selected tag:

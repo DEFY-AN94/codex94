@@ -2,11 +2,11 @@
 
 Codex94 is a macOS utility. It has no analytics, advertising, telemetry upload,
 crash-reporting SDK, system profiling, or Codex94-operated server. The published
-stable version is [`v4.3.2 (36)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2),
-released on 2026-12-29 (Australia/Melbourne). It includes the user-triggered
+stable version is [`v4.3.3 (37)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3),
+released on 2026-12-31 (Australia/Melbourne). It includes the user-triggered
 public GitHub release check described below, without automatic installation.
 
-## 4.3.3 candidate
+## 4.3.3 — account boundaries and Windows probe
 
 The new Mac timing labels retain only check and change timestamps in memory.
 An unsupported duration hint keeps at most one example length, without adding

@@ -1,14 +1,14 @@
 # Component ownership and reuse
 
 This describes ownership and reuse constraints for the published
-[`4.3.2 (36)` release](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.2),
-published on 2026-12-29 (Australia/Melbourne). It includes the changes
+[`4.3.3 (37)` release](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3),
+published on 2026-12-31 (Australia/Melbourne). It includes the changes
 developed for the unpublished `4.1.8 (32)` candidate and retains the
 unpublished `4.0.2 (23)` work carried into 4.1.0.
 Test results and final package acceptance are separate evidence; this document
 defines component responsibilities, not a substitute for those records.
 
-## 4.3.3 candidate — quota feedback and account boundaries
+## 4.3.3 — quota feedback and account boundaries
 
 - `QuotaTrend.assessment(at:)` supplies both an estimate and the reasons it
   may be absent. Views only format those results. A relative-time redraw cannot
@@ -24,6 +24,9 @@ defines component responsibilities, not a substitute for those records.
 - The standalone Windows probe has no Xcode target. Its only provider request
   follows the local initialization handshake and reads rate limits. The
   Windows CI job exercises a synthetic executable and never loads real accounts.
+  With explicit opt-in, `CurrentCodexHome` validates the directory specified
+  by the current process’s `CODEX_HOME` and supplies it to both CLI launches.
+  The Mac app does not use this option.
 
 ## 4.3.2 — observation and presentation
 
