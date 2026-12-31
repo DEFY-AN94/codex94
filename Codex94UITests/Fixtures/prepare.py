@@ -25,6 +25,15 @@ METADATA_HELPER = "script/release_metadata.py"
 # Only these tracked build inputs may enter the disposable recovery source copy.
 # No repository metadata, documentation, scripts, local state or directory copy.
 BUILD_INPUTS = (
+    "Codex94/Support/InterfaceTheme.swift",
+    "Codex94/Support/QuotaBoard.swift",
+    "Codex94/Views/Components/QuotaTrendChart.swift",
+    "Codex94/Views/Components/ThemedQuotaMeters.swift",
+    "Codex94/Views/Dashboard/QuotaBoardLayouts.swift",
+    "Codex94/Views/Dashboard/ThemePickerView.swift",
+    "Codex94/Views/Dashboard/ThemedOverview.swift",
+    "Codex94/Views/MenuBar/ThemedPopover.swift",
+    "Codex94Tests/InterfaceThemeTests.swift",
     "Codex94/Services/ClaudeBridgeHealthStore.swift",
     "Codex94/Support/ClaudeAutomaticReadPolicy.swift",
     "Codex94Tests/ClaudeBridgeHealthTests.swift",

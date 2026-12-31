@@ -12,6 +12,8 @@ final class PreferencesStore: ObservableObject {
         static let identityMode = "identityMode"
         static let refreshInterval = "refreshInterval"
         static let theme = "theme"
+        static let interfaceTheme = "interfaceTheme.v1"
+        static let popoverTheme = "popoverTheme.v1"
         static let language = "language"
         static let manualCodexPath = "manualCodexPath"
         static let hasChosenIdentityMode = "hasChosenIdentityMode"
@@ -98,6 +100,20 @@ final class PreferencesStore: ObservableObject {
     @Published var refreshInterval: RefreshInterval {
         didSet { defaults.set(refreshInterval.rawValue, forKey: Key.refreshInterval) }
     }
+    @Published var interfaceTheme: InterfaceTheme {
+        didSet { defaults.set(interfaceTheme.rawValue, forKey: Key.interfaceTheme) }
+    }
+
+    /// A missing override follows the dashboard, including when switching back to Classic.
+    @Published var popoverTheme: InterfaceTheme? {
+        didSet {
+            if let popoverTheme { defaults.set(popoverTheme.rawValue, forKey: Key.popoverTheme) }
+            else { defaults.removeObject(forKey: Key.popoverTheme) }
+        }
+    }
+
+    var resolvedPopoverTheme: InterfaceTheme { popoverTheme ?? interfaceTheme }
+
     @Published var theme: ThemePreference {
         didSet { defaults.set(theme.rawValue, forKey: Key.theme) }
     }
@@ -169,6 +185,8 @@ final class PreferencesStore: ObservableObject {
         refreshInterval = RefreshInterval(
             rawValue: defaults.integer(forKey: Key.refreshInterval)
         ) ?? .fiveMinutes
+        interfaceTheme = InterfaceTheme(rawValue: defaults.string(forKey: Key.interfaceTheme) ?? "") ?? .classic
+        popoverTheme = InterfaceTheme(rawValue: defaults.string(forKey: Key.popoverTheme) ?? "")
         theme = ThemePreference(
             rawValue: defaults.string(forKey: Key.theme) ?? ""
         ) ?? .system

@@ -90,6 +90,7 @@ final class Codex94UITests: XCTestCase {
         try selectPage(.connection, in: dashboard)
         try assertDashboardReset(in: dashboard, spark: false)
         try selectPage(.display, in: dashboard)
+        try exerciseInterfaceThemes(in: dashboard)
         try assertColorControls(in: dashboard)
 
         try setLanguage(.simplifiedChinese, in: dashboard)
@@ -3687,6 +3688,37 @@ final class Codex94UITests: XCTestCase {
         }
     }
 
+    /// The display scenario starts in English, with a fresh preferences domain.
+    /// Switch live and return to Classic before the existing pixel comparisons.
+    private func exerciseInterfaceThemes(in dashboard: XCUIElement) throws {
+        let appearance = try fixture.preference("theme") as? String
+        let originalSelection = try selectedQuotaPreference()
+        try withoutRequests("Changing the dashboard and panel themes") {
+            let panel = try picker(id: "popover-theme", label: "", values: [], in: dashboard)
+            try choose("Glacier", in: panel, container: dashboard)
+            try waitUntil("The panel override did not persist") {
+                try self.fixture.preference("popoverTheme.v1") as? String == "glacier"
+            }
+            for theme in ["grove", "nightfall", "ledger", "glacier", "orbit", "classic"] {
+                let button = self.identified("interface-theme-" + theme, in: dashboard)
+                try self.require(button.waitForExistence(timeout: 5), "Missing theme choice: " + theme)
+                try self.reveal(button, in: dashboard)
+                button.click()
+                try self.waitUntil("The selected theme did not persist: " + theme) {
+                    try self.fixture.preference("interfaceTheme.v1") as? String == theme
+                }
+                XCTAssertEqual(try self.fixture.preference("theme") as? String, appearance)
+                XCTAssertEqual(try self.fixture.preference("popoverTheme.v1") as? String, "glacier")
+                XCTAssertEqual(try self.selectedQuotaPreference(), originalSelection)
+            }
+            let restore = try picker(id: "popover-theme", label: "", values: [], in: dashboard)
+            try choose("Follow interface theme", in: restore, container: dashboard)
+            try waitUntil("Following the dashboard should remove the panel override") {
+                try self.fixture.preference("popoverTheme.v1") == nil
+            }
+        }
+    }
+
     private func setTheme(_ theme: UITheme, in dashboard: XCUIElement) throws {
         if try fixture.preference("theme") as? String == theme.rawValue { return }
         try withoutRequests("Changing application theme") {
@@ -4356,7 +4388,7 @@ private enum UILanguage: String, CaseIterable {
     var fiveHourChoice: String { chinese ? "5时" : "5h" }
     var automatic: String { chinese ? "自动" : "Auto" }
     var languageLabel: String { chinese ? "语言" : "Language" }
-    var themeLabel: String { chinese ? "主题" : "Theme" }
+    var themeLabel: String { chinese ? "明暗模式" : "Appearance" }
     var copyDiagnostics: String { chinese ? "复制脱敏诊断" : "Copy redacted diagnostics" }
     var notExecutable: String { chinese ? "Codex 文件不可执行" : "Codex is not executable" }
     var fallback: String { chinese ? "已保存额度暂不可用；当前显示自动" : "Saved quota unavailable; showing Auto" }
@@ -4393,8 +4425,8 @@ private enum UILanguage: String, CaseIterable {
     func theme(_ theme: UITheme) -> String {
         switch theme {
         case .system: chinese ? "跟随系统" : "Follow System"
-        case .terminalDark: chinese ? "深色" : "Terminal Dark"
-        case .terminalLight: chinese ? "浅色" : "Terminal Light"
+        case .terminalDark: chinese ? "深色" : "Dark"
+        case .terminalLight: chinese ? "浅色" : "Light"
         }
     }
     func layout(_ rawValue: String) -> String {
@@ -4751,6 +4783,9 @@ private struct SyntheticFixture {
             "identityMode", "hasChosenIdentityMode", "manualCodexPath", "refreshInterval", "theme", "language",
             "tokenUsageChartStyle.v1"
         ]
+        if scenario == "display" {
+            allowed.formUnion(["interfaceTheme.v1", "popoverTheme.v1"])
+        }
         if scenario == "floating" {
             allowed.formUnion(["floatingWindowPinned.v1", "floatingWindowPosition.v1"])
         }

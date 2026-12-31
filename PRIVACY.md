@@ -528,6 +528,15 @@ browsed in the popover is held only for the current app run and is not written
 to `UserDefaults`. macOS may also store the Dashboard window frame and
 launch-at-login state.
 
+The 4.4.0 candidate adds two local UI preferences. `interfaceTheme.v1`
+stores the chosen style (Classic by default). `popoverTheme.v1` stores an
+optional independent panel style. Following the interface removes the second
+key. The existing `theme` key still holds the light/dark/system preference.
+Thumbnail previews use fixed examples. The selected chart window and expanded
+rows are view state only. No new report, account field, image, tracking event
+or quota history is saved. User-initiated Token PNG exports use the interface
+colors.
+
 Version `4.1.6 (30)` stores the popover's Fable opt-in as the Boolean
 `claude.popoverShowsFable.v1` in `UserDefaults`. Missing preferences default to
 off for both new and existing installations. The saved value survives app

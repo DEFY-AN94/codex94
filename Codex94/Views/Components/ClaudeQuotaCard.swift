@@ -48,31 +48,36 @@ struct ClaudeQuotaCard: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
-            ClaudeQuotaCardContent(
-                snapshot: store.snapshot,
-                source: store.source,
-                reportedAt: store.reportedAt,
-                issue: store.lastIssue,
-                isRefreshing: store.isRefreshing,
-                isEnabled: store.isEnabled,
-                language: language,
-                now: referenceDate ?? context.date,
-                palette: .resolve(.system, scheme: colorScheme, overrides: accentOverrides),
-                refresh: { store.refresh(trigger: .manual) },
-                openSetup: openSetup,
-                compact: compact,
-                isCLIUsageEnabled: store.isCLIUsageEnabled,
-                statuslineSetupState: store.statuslineSetupState,
-                passiveReportNeedsConfirmation: store.passiveReportNeedsConfirmation,
-                style: style,
-                localCacheState: store.localCacheState,
-                historicalReport: store.historicalReport,
-                modelLimitVisibility: popoverFable.map { .popover(showFable: $0.wrappedValue) } ?? .all,
-                trends: store.quotaTrends, popoverFable: popoverFable,
-                awaitingAccountReport: store.awaitingAccountReport,
-                checkingLocalReports: store.isCheckingLocalReports, lastManualCheckAt: store.lastManualLocalCheckAt
-            )
+            content(at: referenceDate ?? context.date,
+                    palette: .resolve(.system, scheme: colorScheme, overrides: accentOverrides))
         }
+    }
+
+    func content(at now: Date, palette: Codex94Palette) -> ClaudeQuotaCardContent {
+        ClaudeQuotaCardContent(
+            snapshot: store.snapshot,
+            source: store.source,
+            reportedAt: store.reportedAt,
+            issue: store.lastIssue,
+            isRefreshing: store.isRefreshing,
+            isEnabled: store.isEnabled,
+            language: language,
+            now: now,
+            palette: palette,
+            refresh: { store.refresh(trigger: .manual) },
+            openSetup: openSetup,
+            compact: compact,
+            isCLIUsageEnabled: store.isCLIUsageEnabled,
+            statuslineSetupState: store.statuslineSetupState,
+            passiveReportNeedsConfirmation: store.passiveReportNeedsConfirmation,
+            style: style,
+            localCacheState: store.localCacheState,
+            historicalReport: store.historicalReport,
+            modelLimitVisibility: popoverFable.map { .popover(showFable: $0.wrappedValue) } ?? .all,
+            trends: store.quotaTrends, popoverFable: popoverFable,
+            awaitingAccountReport: store.awaitingAccountReport,
+            checkingLocalReports: store.isCheckingLocalReports, lastManualCheckAt: store.lastManualLocalCheckAt
+        )
     }
 }
 

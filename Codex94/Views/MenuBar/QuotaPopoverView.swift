@@ -13,7 +13,10 @@ struct QuotaPopoverView: View {
 
     var body: some View {
         Group {
-            if store.preferences.enabledProviders == [.codex] {
+            if store.preferences.resolvedPopoverTheme != .classic {
+                ThemedPopover(store: store, openDashboard: openDashboard, quit: quit, referenceDate: referenceDate,
+                              timeZone: resetTimeZone, showFloatingWindow: showFloatingWindow)
+            } else if store.preferences.enabledProviders == [.codex] {
                 if store.preferences.hasChosenIdentityMode {
                     quotaContent
                 } else {
@@ -25,7 +28,7 @@ struct QuotaPopoverView: View {
         }
         .frame(width: QuotaPopoverLayout.contentWidth, alignment: .top)
         .fixedSize(horizontal: true, vertical: true)
-        .background(palette.background)
+        .background(store.preferences.resolvedPopoverTheme == .classic ? palette.background : Color.clear)
         .codex94Environment(store.preferences)
     }
 
@@ -191,30 +194,7 @@ struct QuotaPopoverView: View {
     }
 
     private func modelPicker(inset: CGFloat = 18) -> some View {
-        let names = store.snapshot.map { QuotaFormatting.bucketMenuNames(in: $0) } ?? [:]
-        return HStack(spacing: 12) {
-            Text("quota.model")
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Picker("quota.model", selection: Binding(
-                get: { store.viewedBucket?.limitID ?? store.snapshot?.defaultLimitID ?? "" },
-                set: { store.setViewedBucket($0) }
-            )) {
-                ForEach(browsableBuckets) { bucket in
-                    Text(verbatim: names[bucket.limitID] ?? "Codex")
-                    .help(Text(verbatim: store.snapshot?.displayName(for: bucket) ?? "Codex"))
-                    .accessibilityLabel(Text(verbatim: store.snapshot?.displayName(for: bucket) ?? "Codex"))
-                    .tag(bucket.limitID)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .frame(maxWidth: 300)
-            Spacer()
-        }
-        .padding(.horizontal, inset)
-        .padding(.vertical, 11)
+        CodexModelPicker(store: store, browsableBuckets: browsableBuckets, inset: inset)
     }
 
     private var quotaRows: some View {
@@ -262,57 +242,9 @@ struct QuotaPopoverView: View {
         .padding(.vertical, 18)
     }
 
-    @ViewBuilder
     private var stateBanner: some View {
-        let presentation = store.viewedStatusPresentation
-
-        CodexReadFeedback(store: store)
-            .padding(.horizontal, 16)
-
-        if presentation.usesCachedData {
-            Divider()
-            StatusBanner(
-                badge: .stale,
-                color: palette.connectionBadgeColor(for: .stale),
-                text: cachedBannerText(presentation: presentation),
-                accessibilityText: cachedBannerText(presentation: presentation),
-                recoveryDestination: presentation.issue?.recoveryDestination,
-                openDashboard: openDashboard,
-                nextAutomaticAttempt: nextAutomaticAttempt
-            )
-        } else if presentation.connectionBadge == .unavailable {
-            Divider()
-            StatusBanner(
-                badge: .unavailable,
-                color: palette.errorColor,
-                text: issueText(for: presentation),
-                accessibilityText: issueText(for: presentation),
-                recoveryDestination: presentation.issue?.recoveryDestination,
-                openDashboard: openDashboard,
-                nextAutomaticAttempt: nextAutomaticAttempt
-            )
-        }
-    }
-
-    private var nextAutomaticAttempt: String? {
-        ConnectionRecoveryText.nextAttempt(
-            at: store.nextAutomaticRefreshAt,
-            language: store.preferences.language,
-            timeZone: resetTimeZone
-        )
-    }
-
-    private func issueText(for presentation: StatusPresentation) -> Text {
-        Text(presentation.issue?.localizedKey ?? "error.connectionFailed")
-    }
-
-    private func cachedBannerText(
-        presentation: StatusPresentation
-    ) -> Text {
-        let issue = presentation.issue?.localizedKey ?? "error.connectionFailed"
-        return Text("status.cached")
-            + Text(verbatim: " · ")
-            + Text(issue)
+        CodexQuotaFeedback(store: store, resetTimeZone: resetTimeZone,
+                           openDashboard: openDashboard)
     }
 
     var commandRows: some View {
@@ -558,6 +490,100 @@ struct QuotaAbsoluteResetLine: View {
     }
 }
 
+struct CodexModelPicker: View {
+    @ObservedObject var store: AppStore
+    let browsableBuckets: [QuotaBucketSnapshot]
+    let inset: CGFloat
+
+    var body: some View {
+        let names = store.snapshot.map { QuotaFormatting.bucketMenuNames(in: $0) } ?? [:]
+        return HStack(spacing: 12) {
+            Text("quota.model")
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Picker("quota.model", selection: Binding(
+                get: { store.viewedBucket?.limitID ?? store.snapshot?.defaultLimitID ?? "" },
+                set: { store.setViewedBucket($0) }
+            )) {
+                ForEach(browsableBuckets) { bucket in
+                    Text(verbatim: names[bucket.limitID] ?? "Codex")
+                    .help(Text(verbatim: store.snapshot?.displayName(for: bucket) ?? "Codex"))
+                    .accessibilityLabel(Text(verbatim: store.snapshot?.displayName(for: bucket) ?? "Codex"))
+                    .tag(bucket.limitID)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(maxWidth: 300)
+            Spacer()
+        }
+        .padding(.horizontal, inset)
+        .padding(.vertical, 11)
+    }
+}
+
+struct CodexQuotaFeedback: View {
+    @ObservedObject var store: AppStore
+    @Environment(\.colorScheme) private var scheme
+    let resetTimeZone: TimeZone
+    let openDashboard: (DashboardSection?) -> Void
+
+    var body: some View {
+        let presentation = store.viewedStatusPresentation
+        let palette = Codex94Palette.resolve(store.preferences.theme, scheme: scheme,
+                                             overrides: store.preferences.statusAccentOverrides)
+
+        CodexReadFeedback(store: store)
+            .padding(.horizontal, 16)
+
+        if presentation.usesCachedData {
+            Divider()
+            StatusBanner(
+                badge: .stale,
+                color: palette.connectionBadgeColor(for: .stale),
+                text: cachedBannerText(presentation: presentation),
+                accessibilityText: cachedBannerText(presentation: presentation),
+                recoveryDestination: presentation.issue?.recoveryDestination,
+                openDashboard: openDashboard,
+                nextAutomaticAttempt: nextAutomaticAttempt
+            )
+        } else if presentation.connectionBadge == .unavailable {
+            Divider()
+            StatusBanner(
+                badge: .unavailable,
+                color: palette.errorColor,
+                text: issueText(for: presentation),
+                accessibilityText: issueText(for: presentation),
+                recoveryDestination: presentation.issue?.recoveryDestination,
+                openDashboard: openDashboard,
+                nextAutomaticAttempt: nextAutomaticAttempt
+            )
+        }
+    }
+
+    private var nextAutomaticAttempt: String? {
+        ConnectionRecoveryText.nextAttempt(
+            at: store.nextAutomaticRefreshAt,
+            language: store.preferences.language,
+            timeZone: resetTimeZone
+        )
+    }
+
+    private func issueText(for presentation: StatusPresentation) -> Text {
+        Text(presentation.issue?.localizedKey ?? "error.connectionFailed")
+    }
+
+    private func cachedBannerText(
+        presentation: StatusPresentation
+    ) -> Text {
+        let issue = presentation.issue?.localizedKey ?? "error.connectionFailed"
+        return Text("status.cached")
+            + Text(verbatim: " · ")
+            + Text(issue)
+    }
+}
+
 struct StatusBanner: View {
     let badge: ConnectionBadge
     let color: Color
@@ -640,7 +666,7 @@ private struct CommandRow: View {
     }
 }
 
-private struct IdentityChoiceView: View {
+struct IdentityChoiceView: View {
     @ObservedObject var store: AppStore
     let openServices: () -> Void
 

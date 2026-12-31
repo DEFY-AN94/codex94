@@ -7,6 +7,7 @@ struct TokenUsageImageExportView: View {
     let style: TokenUsageChartStyle
     let fetchedAt: Date
     let isStale: Bool
+    @Environment(\.interfaceTheme) private var interfaceTheme
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -34,7 +35,9 @@ struct TokenUsageImageExportView: View {
         }
         .padding(30)
         .frame(width: TokenUsageImageExport.width, height: TokenUsageImageExport.height, alignment: .topLeading)
-        .background(Codex94Palette.resolve(.system, scheme: colorScheme).background)
+        .background(interfaceTheme == .classic
+                    ? Codex94Palette.resolve(.system, scheme: colorScheme).background
+                    : InterfaceStyle(interfaceTheme, scheme: colorScheme).canvas)
         .environment(\.locale, language.locale)
     }
 }

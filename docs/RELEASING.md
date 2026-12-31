@@ -33,6 +33,17 @@ acceptance visible in the PR. Never mark Ready merely because CI is green unless
 the maintainer explicitly authorizes a different order, as recorded for the
 4.2.0 candidate below.
 
+## 4.4.0 candidate scope
+
+The unreleased 4.4.0 (38) candidate adds five optional Dashboard and menu
+panel themes on top of 4.3.3 (37). Gate 1 covers the feature branch and
+Draft PR only. The [acceptance checklist](4.4.0-ACCEPTANCE.md) separates
+synthetic checks, maintainer acceptance of the PR candidate, and future
+final-main package and installation checks. Record the exact candidate
+commit, merge ref/tree, run, checks and hashes on the Draft. Leave download
+links and previous release records in place. A rollback to 4.3.3 ignores
+the new theme keys and retains the existing appearance and quota cache.
+
 ## 4.3.3 candidate scope
 
 [PR #85](https://github.com/DEFY-AN94/codex94/pull/85) started from

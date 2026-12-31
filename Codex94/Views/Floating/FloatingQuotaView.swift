@@ -24,6 +24,7 @@ struct FloatingQuotaView: View {
                     ? FloatingWindowSizing.expandedHeight : FloatingWindowSizing.collapsedHeight)
             }
         }
+        .environment(\.interfaceTheme, store.preferences.interfaceTheme)
         .codex94Environment(store.preferences)
     }
 
@@ -81,6 +82,7 @@ struct FloatingQuotaContent: View {
     var finishDrag: () -> Void = {}
     var historicalReport: ClaudeQuotaHistoryPresentation? = nil
 
+    @Environment(\.interfaceTheme) private var interfaceTheme
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -112,7 +114,11 @@ struct FloatingQuotaContent: View {
         }
         .frame(width: resolvedWidth)
         .background {
-            if reduceTransparency {
+            if interfaceTheme != .classic {
+                let style = InterfaceStyle(interfaceTheme, scheme: isDark ? .dark : .light)
+                RoundedRectangle(cornerRadius: 22).fill(.regularMaterial)
+                RoundedRectangle(cornerRadius: 22).fill(style.canvas.opacity(reduceTransparency ? 1 : 0.83))
+            } else if reduceTransparency {
                 RoundedRectangle(cornerRadius: 22).fill(isDark
                     ? Color(red: 0.11, green: 0.13, blue: 0.16)
                     : Color(red: 0.94, green: 0.95, blue: 0.97))

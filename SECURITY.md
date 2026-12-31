@@ -1,5 +1,14 @@
 # Security
 
+## 4.4.0 candidate — local interface themes
+
+Both style preferences select built-in SwiftUI views from a closed list.
+There is no theme file loader, downloaded asset, new entitlement or provider
+request path. Selecting a layout cannot change the app's authorization,
+quota cache, selected model or automatic CLI policy. The themed panel uses
+the existing one-time Claude action with its visible quota warning. Expanding
+the menu of actions does not invoke the CLI.
+
 ## 4.3.3 — account boundaries and Windows probe
 
 The Mac account-change controls retire pending work and clear the selected

@@ -15,13 +15,16 @@ enum TokenUsageImageExport {
 
     static func png(
         presentation: TokenUsagePresentation, language: LanguagePreference,
-        style: TokenUsageChartStyle, fetchedAt: Date, isStale: Bool, colorScheme: ColorScheme
+        style: TokenUsageChartStyle, fetchedAt: Date, isStale: Bool, colorScheme: ColorScheme,
+        interfaceTheme: InterfaceTheme = .classic
     ) throws -> Data {
         guard !presentation.visibleDays.isEmpty else { throw TokenUsageImageExportError.noData }
         let view = TokenUsageImageExportView(
             presentation: presentation, language: language, style: style,
             fetchedAt: fetchedAt, isStale: isStale
-        ).environment(\.colorScheme, colorScheme)
+        )
+        .environment(\.colorScheme, colorScheme)
+        .environment(\.interfaceTheme, interfaceTheme)
         let renderer = ImageRenderer(content: view)
         renderer.scale = scale
         renderer.isOpaque = true

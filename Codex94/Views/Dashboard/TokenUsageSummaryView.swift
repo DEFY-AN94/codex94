@@ -4,19 +4,23 @@ struct TokenUsageSummaryView: View {
     let summary: TokenUsageSummary
     let language: LanguagePreference
 
+    @Environment(\.interfaceTheme) private var interfaceTheme
+    @Environment(\.colorScheme) private var scheme
+    private var colors: InterfaceStyle { InterfaceStyle(interfaceTheme, scheme: scheme) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
                 TokenUsageMetricCard(
                     title: "usage.summary.lifetime", detail: "usage.summary.lifetime.detail",
                     value: TokenUsageFormatting.number(summary.lifetimeTokens, language: language),
-                    symbol: "sum", accent: .blue, prominent: true,
+                    symbol: "sum", accent: colors.chartInk, prominent: true,
                     accessibilityID: "token-usage-lifetime"
                 )
                 TokenUsageMetricCard(
                     title: "usage.summary.peak", detail: "usage.summary.peak.detail",
                     value: TokenUsageFormatting.number(summary.peakDailyTokens, language: language),
-                    symbol: "chart.bar.xaxis", accent: .cyan, prominent: true,
+                    symbol: "chart.bar.xaxis", accent: colors.chartHighlight, prominent: true,
                     accessibilityID: "token-usage-peak"
                 )
             }
@@ -24,19 +28,19 @@ struct TokenUsageSummaryView: View {
                 TokenUsageMetricCard(
                     title: "usage.summary.currentStreak", detail: "usage.summary.days",
                     value: TokenUsageFormatting.number(summary.currentStreakDays, language: language),
-                    symbol: "flame", accent: .blue, prominent: false,
+                    symbol: "flame", accent: colors.chartInk, prominent: false,
                     accessibilityID: "token-usage-current-streak"
                 )
                 TokenUsageMetricCard(
                     title: "usage.summary.longestStreak", detail: "usage.summary.days",
                     value: TokenUsageFormatting.number(summary.longestStreakDays, language: language),
-                    symbol: "calendar.badge.checkmark", accent: .cyan, prominent: false,
+                    symbol: "calendar.badge.checkmark", accent: colors.chartHighlight, prominent: false,
                     accessibilityID: "token-usage-longest-streak"
                 )
                 TokenUsageMetricCard(
                     title: "usage.summary.longestTurn", detail: "usage.summary.longestTurn.detail",
                     value: TokenUsageFormatting.duration(summary.longestRunningTurnSec, language: language),
-                    symbol: "timer", accent: .blue, prominent: false,
+                    symbol: "timer", accent: colors.chartInk, prominent: false,
                     accessibilityID: "token-usage-longest-turn"
                 )
             }
@@ -57,6 +61,7 @@ private struct TokenUsageMetricCard: View {
     let accent: Color
     let prominent: Bool
     let accessibilityID: String
+    @Environment(\.interfaceTheme) private var interfaceTheme
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -91,7 +96,7 @@ private struct TokenUsageMetricCard: View {
                 .fill(LinearGradient(
                     colors: [
                         accent.opacity(colorScheme == .dark ? 0.19 : 0.10),
-                        Color.cyan.opacity(colorScheme == .dark ? 0.06 : 0.025)
+                        InterfaceStyle(interfaceTheme, scheme: colorScheme).chartHighlight.opacity(colorScheme == .dark ? 0.06 : 0.025)
                     ], startPoint: .topLeading, endPoint: .bottomTrailing
                 ))
         }
