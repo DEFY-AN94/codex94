@@ -2,7 +2,9 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE_DIR="$ROOT_DIR/Codex94"
+# Searches run from ROOT_DIR. Use relative paths and a literal forward slash
+# for filename comparisons, including native ripgrep under Git Bash.
+SOURCE_DIR="Codex94"
 FORBIDDEN='account/rateLimitResetCredit/consume|HTTPCookie|backend-api/codex/usage|browser-cookie|auth[.]json|Authorization[^\n]*Bearer|SecItemCopyMatching|kSecClassGenericPassword|SecItem(Add|Update|Delete)|SecKeychain|[.]credentials[.]json|Claude Code-credentials|api/oauth/usage'
 SECRET_PATTERN='-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|sk-(proj-|admin-|svcacct-)?[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|glpat-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[A-Za-z0-9-]{20,}|npm_[A-Za-z0-9]{30,}|pypi-[A-Za-z0-9_-]{30,}|hf_[A-Za-z0-9]{30,}|[sr]k_live_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9]{20,}|SG[.][A-Za-z0-9_-]{16,}[.][A-Za-z0-9_-]{16,}|Bearer[[:space:]]+[A-Za-z0-9._~+/-]{20,}|eyJ[A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}[.][A-Za-z0-9_-]{10,}|[A-Za-z][A-Za-z0-9+.-]*://[^[:space:]/:@]+:[^[:space:]/@]+@|(api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|password|passwd)[[:space:]]*[:=][^[:alnum:]]{0,3}[A-Za-z0-9_./+=-]{16,}'
 PII_PATTERN='(/Users/[A-Za-z0-9._/-]+)|(/(private/)?var/folders/[A-Za-z0-9._/-]+)|([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,})'
@@ -138,7 +140,7 @@ esac
 # The anonymous, user-triggered GitHub release checker is the only direct
 # network client. Credential/cookie/reset-consumption bans still apply to it.
 network_matches="$(scan_matches "network-client scan could not be completed" \
-  rg -l --glob '*.swift' 'URLSession' "$SOURCE_DIR")"
+  rg -l --path-separator '\x2f' --glob '*.swift' 'URLSession' "$SOURCE_DIR")"
 while IFS= read -r source_file; do
   [[ -z "$source_file" || "$source_file" == "$SOURCE_DIR/Services/AppUpdateClient.swift" ]] || {
     echo "Security check failed: direct networking outside the release checker: $source_file" >&2
@@ -149,7 +151,7 @@ done <<< "$network_matches"
 # Claude Code's global state file is read by exactly one reader, which only
 # interprets the usage cache key. No other source may name that file.
 state_file_matches="$(scan_matches "Claude state-file scan could not be completed" \
-  rg -l --glob '*.swift' -F 'claude.json' "$SOURCE_DIR")"
+  rg -l --path-separator '\x2f' --glob '*.swift' -F 'claude.json' "$SOURCE_DIR")"
 while IFS= read -r source_file; do
   [[ -z "$source_file" || "$source_file" == "$SOURCE_DIR/Services/ClaudeLocalUsageCacheReader.swift" ]] || {
     echo "Security check failed: Claude state file referenced outside the usage-cache reader: $source_file" >&2
@@ -168,15 +170,14 @@ if [[ -n "$forbidden_matches" ]]; then
   exit 1
 fi
 
-# The independent Windows experiment has no update client or other network
-# exception. Keep the credential boundary separate from the macOS allowlist.
-if [[ -d windows/QuotaProbe ]]; then
-  probe_matches="$(scan_matches "Windows probe scan could not be completed" \
-    rg -l --glob '*.cs' -e "$FORBIDDEN" \
+# Neither Windows front end nor the shared reader has a network exception.
+if [[ -d windows ]]; then
+  probe_matches="$(scan_matches "Windows source scan could not be completed" \
+    rg -l --glob '*.cs' --glob '*.xaml' -e "$FORBIDDEN" \
       -e 'System[.]Net|HttpClient|WebRequest|WebClient|TcpClient|ClientWebSocket|CredRead|ProtectedData|account/read|account/usage/read' \
-      windows/QuotaProbe)"
+      windows)"
   if [[ -n "$probe_matches" ]]; then
-    echo "Security check failed: prohibited Windows probe data source." >&2
+    echo "Security check failed: prohibited Windows data source." >&2
     exit 1
   fi
 fi

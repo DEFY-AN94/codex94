@@ -53,8 +53,16 @@ class SecurityCheckFixtureTests(unittest.TestCase):
 
     def scan(self, expected_error=None, root=None, arguments=()):
         root = root or self.root
-        result = subprocess.run(["/bin/bash", str(root / "script/security_check.sh"), *arguments],
-                                cwd=root, env=self.environment, stdin=subprocess.DEVNULL,
+        shell = ["/bin/bash"]
+        environment = self.environment.copy()
+        if os.name == "nt":
+            # Git for Windows also ships Bash as sh.exe in its minimal distribution.
+            bin_dir = Path(shutil.which("git")).parents[1] / "usr/bin"
+            bash = bin_dir / "bash.exe"
+            shell = [str(bash if bash.is_file() else bin_dir / "sh.exe"), "-o", "igncr"]
+            environment["PATH"] = str(bin_dir) + os.pathsep + environment["PATH"]
+        result = subprocess.run([*shell, "./script/security_check.sh", *arguments],
+                                cwd=root, env=environment, stdin=subprocess.DEVNULL,
                                 capture_output=True, text=True, timeout=30)
         if expected_error is None:
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -127,15 +135,21 @@ class SecurityCheckFixtureTests(unittest.TestCase):
         self.write("Codex94/Services/Reader.swift", "// nothing\n")
         self.scan()
 
-    def test_windows_probe_has_no_network_or_account_access_exception(self):
-        path = "windows/QuotaProbe/AppServer.cs"
+    def test_windows_has_no_network_or_account_access_exception(self):
+        path = "windows/QuotaReader/AppServer.cs"
         self.write(path, '"account/rateLimits/read"\n')
         self.scan()
         for marker in ["HttpClient", "System.Net.Sockets", "account/read", "account/usage/read",
                        "CredRead", "ProtectedData", "auth" + ".json"]:
             with self.subTest(marker=marker):
                 self.write(path, marker + "\n")
-                self.scan("prohibited Windows probe data source")
+                self.scan("prohibited Windows data source")
+        self.write(path, "// Reader\n")
+        for path in ["windows/QuotaProbe/Program.cs", "windows/Tray/Program.cs", "windows/Tray/Panel.xaml"]:
+            with self.subTest(path=path):
+                self.write(path, "HttpClient\n")
+                self.scan("prohibited Windows data source")
+                self.write(path, "")
 
     def test_credentials_remain_rejected_in_current_tests(self):
         self.write("Codex94Tests/Fixture.swift", TOKEN + "\n")

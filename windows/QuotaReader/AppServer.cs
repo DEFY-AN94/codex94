@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace Codex94.QuotaProbe;
+namespace Codex94.QuotaReader;
 
 internal static class AppServer
 {
@@ -15,21 +15,26 @@ internal static class AppServer
                                                    TimeSpan? timeout = null,
                                                    CurrentCodexHome? home = null)
     {
-        await RunAsync(executable, directory, ["--version"], timeout ?? TimeSpan.FromSeconds(5), token, home,
+        bool summaryOnly = await RunAsync(executable, directory, ["--version"], timeout ?? TimeSpan.FromSeconds(5),
+            token, home, static () => ReadStage.Version,
             async (process, ct) => {
                 var bytes = await new Frames(process.StandardOutput.BaseStream, 256).NextAsync(ct);
-                if (!Regex.IsMatch(Utf8.GetString(bytes), @"\Acodex-cli [0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.+-]+)?\z",
-                                   RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100)))
-                    throw new ProbeException("Unexpected CLI version output.");
+                var version = Regex.Match(Utf8.GetString(bytes), @"\Acodex-cli ([0-9]+\.[0-9]+\.[0-9]+)(?:[-+][a-zA-Z0-9.+-]+)?\z",
+                                          RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
+                if (!version.Success || !Version.TryParse(version.Groups[1].Value, out var core))
+                    throw new ProbeException("Unexpected CLI version output.", ReadFailure.Version);
                 await process.WaitForExitAsync(ct);
-                if (process.ExitCode != 0) throw new ProbeException("CLI version check failed.");
-                return true;
+                if (process.ExitCode != 0) throw new ProbeException("CLI version check failed.", ReadFailure.Version);
+                // The 0.180 schema allows skipping the independent detail request
+                // while keeping availableCount. Older clients retain the original RPC.
+                return core >= new Version(0, 180, 0);
             });
 
         // app-server's default transport is local stdio. No shell, TCP listener,
         // interactive approvals, account metadata, chat or version-dependent login flow.
+        var stage = ReadStage.Initialize;
         return await RunAsync(executable, directory, ["-s", "read-only", "-a", "never", "app-server"],
-            timeout ?? TimeSpan.FromSeconds(22), token, home, async (process, ct) => {
+            timeout ?? TimeSpan.FromSeconds(30), token, home, () => stage, async (process, ct) => {
                 var frames = new Frames(process.StandardOutput.BaseStream, MaximumOutput);
                 var input = process.StandardInput;
                 input.NewLine = "\n";
@@ -39,14 +44,18 @@ internal static class AppServer
                 }).AsMemory(), ct);
                 using var hello = await frames.ReceiveAsync(1, ct);
                 await input.WriteLineAsync("""{"method":"initialized"}""".AsMemory(), ct);
-                await input.WriteLineAsync("""{"id":2,"method":"account/rateLimits/read"}""".AsMemory(), ct);
+                stage = ReadStage.Quota;
+                string request = summaryOnly
+                    ? """{"id":2,"method":"account/rateLimits/read","params":{"excludeResetCreditDetails":true}}"""
+                    : """{"id":2,"method":"account/rateLimits/read"}""";
+                await input.WriteLineAsync(request.AsMemory(), ct);
                 using var reply = await frames.ReceiveAsync(2, ct);
                 return Quota.Parse(reply.RootElement.GetProperty("result"));
             });
     }
 
     private static async Task<T> RunAsync<T>(string exe, string directory, string[] args, TimeSpan timeout,
-                                             CancellationToken token, CurrentCodexHome? home,
+                                             CancellationToken token, CurrentCodexHome? home, Func<ReadStage> stage,
                                              Func<Process, CancellationToken, Task<T>> read)
     {
         var start = new ProcessStartInfo(exe) {
@@ -61,7 +70,7 @@ internal static class AppServer
         start.Environment["PATH"] = Environment.SystemDirectory;
         home?.ApplyTo(start);
         token.ThrowIfCancellationRequested();
-        using var process = Process.Start(start) ?? throw new ProbeException("Unable to start the CLI.");
+        using var process = Process.Start(start) ?? throw new ProbeException("Unable to start the CLI.", ReadFailure.Transport);
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
         lifetime.CancelAfter(timeout);
         // Drain without accumulating or interpreting stderr, even if it is not UTF-8.
@@ -72,7 +81,7 @@ internal static class AppServer
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            throw new TimeoutException();
+            throw new ProbeTimeoutException(stage());
         }
         finally
         {
@@ -106,7 +115,7 @@ internal static class AppServer
                 {
                     if (remaining == 0) throw new ProbeException("CLI output exceeded the limit.");
                     count = await stream.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining)), ct);
-                    if (count == 0) throw new ProbeException("The CLI closed before completing the read.");
+                    if (count == 0) throw new ProbeException("The CLI closed before completing the read.", ReadFailure.Transport);
                     offset = 0;
                     remaining -= count;
                 }
@@ -142,10 +151,14 @@ internal static class AppServer
                     if (!hasMethod && hasId && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int n))
                     {
                         if (n != id) { doc.Dispose(); continue; }
-                        if (obj.TryGetProperty("error", out _))
+                        if (obj.TryGetProperty("error", out var error))
                         {
-                            doc.Dispose();
-                            throw new ProbeException("CLI rejected the request. Check login and version in Codex.");
+                            using (doc)
+                            {
+                                if (obj.TryGetProperty("result", out _))
+                                    throw new ProbeException("Ambiguous CLI response.");
+                                throw RpcFailure.Classify(error, quotaRead: id == 2);
+                            }
                         }
                         if (obj.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.Object)
                             return doc;

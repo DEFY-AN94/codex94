@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Codex94.QuotaProbe;
+namespace Codex94.QuotaReader;
 
 // Only a successfully checked process value can reach either CLI invocation.
 internal sealed class CurrentCodexHome

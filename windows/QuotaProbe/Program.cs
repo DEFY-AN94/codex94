@@ -1,3 +1,5 @@
+using Codex94.QuotaReader;
+
 namespace Codex94.QuotaProbe;
 
 internal static class Program
@@ -20,49 +22,26 @@ internal static class Program
         using var stop = new CancellationTokenSource();
         ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; stop.Cancel(); };
         Console.CancelKeyPress += cancel;
-        DirectoryInfo? scratch = null;
         try
         {
-            string path = args[1];
-            if (!IsNativeCodex(path))
-                return Fail("Choose a trusted, local codex.exe. Paths to scripts, directories and aliases are unsupported.", 2);
-            if (!CurrentCodexHome.TrySelect(useCurrent, out var home))
-                return Fail(useCurrent ? "A valid current local Codex home is required."
-                                       : "Custom Codex homes require explicit opt-in.", 2);
-
-            scratch = Directory.CreateTempSubdirectory("Codex94-probe-");
-            var quota = await AppServer.ReadOnceAsync(path, scratch.FullName, stop.Token, home: home);
+            var quota = await QuotaClient.ReadOnceAsync(args[1], useCurrent, stop.Token);
             Console.WriteLine(quota.Display(DateTimeOffset.UtcNow));
             return 0;
         }
         catch (OperationCanceledException) { return Fail("Cancelled.", 130); }
+        catch (ProbeTimeoutException e) { return Fail(e.Message, 3); }
         catch (TimeoutException) { return Fail("The CLI did not respond in time.", 3); }
-        catch (ProbeException e) { return Fail(e.Message, 4); }
+        catch (ProbeException e)
+        {
+            return Fail(e.Message, e.Failure is ReadFailure.Executable or ReadFailure.GraphicalApp or ReadFailure.Home ? 2 : 4);
+        }
         // Never print process, OS, JSON or provider exceptions. They can contain
         // paths, account data or the original response.
         catch (Exception) { return Fail("Unable to complete the local CLI check.", 5); }
         finally
         {
             Console.CancelKeyPress -= cancel;
-            try { scratch?.Delete(recursive: false); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
         }
-    }
-
-    internal static bool IsNativeCodex(string path)
-    {
-        if (!Path.IsPathFullyQualified(path) || path.Length < 4 ||
-            !char.IsAsciiLetter(path[0]) || path[1] != ':' || path.AsSpan(2).Contains(':') ||
-            !string.Equals(Path.GetFileName(path), "codex.exe", StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(Path.GetFullPath(path), path, StringComparison.OrdinalIgnoreCase)) return false;
-        if (new DriveInfo(path[..3]).DriveType != DriveType.Fixed || !File.Exists(path)) return false;
-        for (FileSystemInfo? f = new FileInfo(path); f != null;
-             f = f is FileInfo file ? file.Directory : ((DirectoryInfo)f).Parent)
-        {
-            if ((f.Attributes & FileAttributes.ReparsePoint) != 0) return false;
-        }
-        return true;
     }
 
     private static int Fail(string message, int code)
@@ -71,5 +50,3 @@ internal static class Program
         return code;
     }
 }
-
-internal sealed class ProbeException(string message) : Exception(message);
