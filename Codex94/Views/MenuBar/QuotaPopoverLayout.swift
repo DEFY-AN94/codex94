@@ -7,14 +7,24 @@ import SwiftUI
 final class QuotaPopoverSession: ObservableObject {
     @Published private(set) var presentation = 0
     private(set) var isClosing = false
+    private var dismissingItem: QuotaProviderID?
     private var reopen: (@MainActor () -> Void)?
 
-    func willClose() { isClosing = true }
+    func willClose(dismissingItem: QuotaProviderID? = nil) {
+        isClosing = true
+        self.dismissingItem = dismissingItem
+    }
 
     /// While AppKit animates out, isShown is still true. A second toggle
     /// cancels a queued open, just as it would close an already open panel.
-    func toggleDuringClose(_ open: @escaping @MainActor () -> Void) {
+    func toggleDuringClose(from item: QuotaProviderID? = nil, _ open: @escaping @MainActor () -> Void) {
         guard isClosing else { return }
+        // A transient popover can dismiss on mouse-down on the other
+        // status item. Its mouse-up completes that click, not a new one.
+        if let item, item == dismissingItem {
+            dismissingItem = nil
+            return
+        }
         reopen = reopen == nil ? open : nil
     }
 
@@ -23,6 +33,7 @@ final class QuotaPopoverSession: ObservableObject {
     func didClose() {
         let next = reopen
         reopen = nil
+        dismissingItem = nil
         isClosing = false
         presentation &+= 1
         next?()

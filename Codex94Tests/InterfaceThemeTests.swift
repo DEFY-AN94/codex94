@@ -4,6 +4,33 @@ import XCTest
 
 @MainActor
 final class InterfaceThemeTests: XCTestCase {
+    func testCrossItemMouseUpCompletesDismissalButTheNextPressReopens() {
+        let session = QuotaPopoverSession()
+        var opens = 0
+        for item in [QuotaProviderID.codex, .claude] {
+            let before = opens
+            session.willClose(dismissingItem: item)
+            session.toggleDuringClose(from: item) { opens += 1 }
+            session.didClose()
+            XCTAssertEqual(opens, before, "The same click must not reopen the other provider's panel")
+
+            session.willClose(dismissingItem: item)
+            session.toggleDuringClose(from: item) { XCTFail("Unexpected first mouse-up") }
+            session.toggleDuringClose(from: item) { opens += 1 }
+            session.didClose()
+            XCTAssertEqual(opens, before + 1)
+
+            session.willClose()
+            session.toggleDuringClose(from: item) { opens += 1 }
+            session.didClose()
+            XCTAssertEqual(opens, before + 2, "An explicit close has no pending mouse-up")
+        }
+        session.willClose(dismissingItem: .codex)
+        session.toggleDuringClose(from: .claude) { opens += 1 }
+        session.didClose()
+        XCTAssertEqual(opens, 5, "A different item is a new click")
+    }
+
     func testTrendAxisKeepsMinuteLabelsDistinctAndIncludesBothEnds() {
         let end = Date(timeIntervalSince1970: 1_900_000_000)
         for span in [60.0, 89, 119, 120, 179, 180, 1_850] {

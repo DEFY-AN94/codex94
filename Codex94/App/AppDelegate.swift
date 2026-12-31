@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
     private let popover = NSPopover()
     private let popoverSession = QuotaPopoverSession()
+    private var performingClose = false
     private var dashboardController: DashboardWindowController?
     private var floatingController: FloatingWindowController?
     private var localMouseMonitor: Any?
@@ -96,7 +97,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     func popoverWillClose(_ notification: Notification) {
-        popoverSession.willClose()
+        // Only a native dismissal can precede the status button's action.
+        // An explicit close has already handled the click or keyboard command.
+        let item = performingClose ? nil : statusItem(at: NSEvent.mouseLocation)
+        popoverSession.willClose(dismissingItem: item)
     }
 
     func popoverDidClose(_ notification: Notification) {
@@ -108,22 +112,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let anchor = sender as? NSStatusBarButton
         let makeKey = sender == nil
         if popoverSession.isClosing {
-            popoverSession.toggleDuringClose { [weak self, weak anchor] in
+            let item = statusItems.first { $0.value.button === anchor }?.key
+            popoverSession.toggleDuringClose(from: item) { [weak self, weak anchor] in
                 self?.showPopover(anchoredAt: anchor, makeKey: makeKey)
             }
         } else if popover.isShown {
-            popover.performClose(nil)
+            dismissPopover()
         } else {
             showPopover(anchoredAt: anchor, makeKey: makeKey)
         }
+    }
+
+    private func dismissPopover() {
+        popoverSession.cancelReopen()
+        guard popover.isShown, !popoverSession.isClosing else { return }
+        performingClose = true
+        defer { performingClose = false }
+        popover.performClose(nil)
     }
 
     private func configureStatusItems() {
         // Keep a settings entry reachable even when both monitors are disabled.
         let providers = preferences.menuBarStatusItemProviders.isEmpty ? [.codex] : preferences.menuBarStatusItemProviders
         for provider in Array(statusItems.keys) where !providers.contains(provider) {
-            popoverSession.cancelReopen()
-            if popover.isShown { popover.performClose(nil) }
+            dismissPopover()
             statusRenderers.removeValue(forKey: provider)?.shutdown()
             if let item = statusItems.removeValue(forKey: provider) {
                 NSStatusBar.system.removeStatusItem(item)
@@ -278,11 +290,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if popover.contentViewController?.view.window?.frame.contains(screenPoint) == true {
             return
         }
-        if statusItems.values.contains(where: { statusButtonFrameOnScreen($0)?.contains(screenPoint) == true }) {
-            return
-        }
-        popoverSession.cancelReopen()
-        popover.performClose(nil)
+        if statusItem(at: screenPoint) != nil { return }
+        dismissPopover()
+    }
+
+    private func statusItem(at point: NSPoint) -> QuotaProviderID? {
+        statusItems.first { statusButtonFrameOnScreen($0.value)?.contains(point) == true }?.key
     }
 
     private func statusButtonFrameOnScreen(_ item: NSStatusItem) -> NSRect? {
@@ -292,8 +305,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func openDashboard(section: DashboardSection? = nil) {
-        popoverSession.cancelReopen()
-        popover.performClose(nil)
+        dismissPopover()
         if dashboardController == nil {
             dashboardController = DashboardWindowController(
                 store: store,
@@ -308,8 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func toggleFloatingWindow() {
-        popoverSession.cancelReopen()
-        popover.performClose(nil)
+        dismissPopover()
         if floatingController == nil {
             floatingController = FloatingWindowController(
                 store: store,
