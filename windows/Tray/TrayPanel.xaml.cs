@@ -249,7 +249,7 @@ internal partial class TrayPanel : Window
         }
         if (!session.CanRead) return;
         editing = false;
-        await session.ReadOnceAsync();
+        await session.ReadOnceAsync().ConfigureAwait(true);
         if (!closing) Body.ScrollToTop();
     }
 

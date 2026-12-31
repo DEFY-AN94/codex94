@@ -99,7 +99,7 @@ internal partial class FloatingStrip : Window
     {
         if (demo || session.IsBusy) return;
         if (!session.CanRead || session.Last == null) { OpenRequested?.Invoke(); return; }
-        await session.ReadOnceAsync();
+        await session.ReadOnceAsync().ConfigureAwait(true);
     }
 
     private void Pin(object sender, RoutedEventArgs e) =>

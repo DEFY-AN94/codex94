@@ -24,7 +24,7 @@ internal static class Program
         Console.CancelKeyPress += cancel;
         try
         {
-            var quota = await QuotaClient.ReadOnceAsync(args[1], useCurrent, stop.Token);
+            var quota = await QuotaClient.ReadOnceAsync(args[1], useCurrent, stop.Token).ConfigureAwait(false);
             Console.WriteLine(quota.Display(DateTimeOffset.UtcNow));
             return 0;
         }

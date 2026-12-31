@@ -46,11 +46,11 @@ internal sealed class TrayHost : IDisposable
         using var stream = typeof(TrayHost).Assembly.GetManifestResourceStream("Codex94.ico")!;
         logo = new Icon(stream, 32, 32);
         open.Click += (_, _) => ShowPanel(fromTray: true);
-        refresh.Click += async (_, _) => await session.ReadOnceAsync();
+        refresh.Click += async (_, _) => await session.ReadOnceAsync().ConfigureAwait(true);
         floating.Click += (_, _) => ToggleStrip();
         settings.Click += (_, _) => ShowPanel(fromTray: false, options: true);
         clear.Click += (_, _) => { Panel.Forget(); Open(); };
-        quit.Click += async (_, _) => await QuitAsync();
+        quit.Click += async (_, _) => await QuitAsync().ConfigureAwait(true);
         menu.Items.AddRange(new Forms.ToolStripItem[] { open, refresh, floating, settings,
             new Forms.ToolStripSeparator(), clear, quit });
         icon = new Forms.NotifyIcon { Icon = logo, ContextMenuStrip = menu };
@@ -83,7 +83,7 @@ internal sealed class TrayHost : IDisposable
         window.DpiChanged += (_, _) => dispatcher.BeginInvoke(Position);
         window.Changed += Update;
         window.IsVisibleChanged += (_, _) => Update();
-        window.QuitRequested += async () => await QuitAsync();
+        window.QuitRequested += async () => await QuitAsync().ConfigureAwait(true);
         window.ToggleStrip += ToggleStrip;
         window.ResetStrip += () => strip?.Fit();
         return window;
@@ -243,7 +243,7 @@ internal sealed class TrayHost : IDisposable
         timer.Stop();
         icon.Visible = false;
         strip?.Hide();
-        await (panel?.StopAsync() ?? session.StopAsync());
+        await (panel?.StopAsync() ?? session.StopAsync()).ConfigureAwait(true);
         strip?.Retire();
         strip = null;
         Application.Current.Shutdown();

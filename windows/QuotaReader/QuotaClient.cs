@@ -55,7 +55,7 @@ public static class QuotaClient
         var scratch = Directory.CreateTempSubdirectory("Codex94-probe-");
         try
         {
-            return await AppServer.ReadOnceAsync(path, scratch.FullName, token, home: home);
+            return await AppServer.ReadOnceAsync(path, scratch.FullName, token, home: home).ConfigureAwait(false);
         }
         finally
         {

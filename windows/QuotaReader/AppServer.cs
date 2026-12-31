@@ -18,17 +18,17 @@ internal static class AppServer
         bool summaryOnly = await RunAsync(executable, directory, ["--version"], timeout ?? TimeSpan.FromSeconds(5),
             token, home, static () => ReadStage.Version,
             async (process, ct) => {
-                var bytes = await new Frames(process.StandardOutput.BaseStream, 256).NextAsync(ct);
+                var bytes = await new Frames(process.StandardOutput.BaseStream, 256).NextAsync(ct).ConfigureAwait(false);
                 var version = Regex.Match(Utf8.GetString(bytes), @"\Acodex-cli ([0-9]+\.[0-9]+\.[0-9]+)(?:[-+][a-zA-Z0-9.+-]+)?\z",
                                           RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100));
                 if (!version.Success || !Version.TryParse(version.Groups[1].Value, out var core))
                     throw new ProbeException("Unexpected CLI version output.", ReadFailure.Version);
-                await process.WaitForExitAsync(ct);
+                await process.WaitForExitAsync(ct).ConfigureAwait(false);
                 if (process.ExitCode != 0) throw new ProbeException("CLI version check failed.", ReadFailure.Version);
                 // The 0.180 schema allows skipping the independent detail request
                 // while keeping availableCount. Older clients retain the original RPC.
                 return core >= new Version(0, 180, 0);
-            });
+            }).ConfigureAwait(false);
 
         // app-server's default transport is local stdio. No shell, TCP listener,
         // interactive approvals, account metadata, chat or version-dependent login flow.
@@ -41,17 +41,17 @@ internal static class AppServer
                 await input.WriteLineAsync(JsonSerializer.Serialize(new {
                     id = 1, method = "initialize",
                     @params = new { clientInfo = new { name = "codex94_windows_probe", title = "Codex94", version = "0.1.0" } }
-                }).AsMemory(), ct);
-                using var hello = await frames.ReceiveAsync(1, ct);
-                await input.WriteLineAsync("""{"method":"initialized"}""".AsMemory(), ct);
+                }).AsMemory(), ct).ConfigureAwait(false);
+                using var hello = await frames.ReceiveAsync(1, ct).ConfigureAwait(false);
+                await input.WriteLineAsync("""{"method":"initialized"}""".AsMemory(), ct).ConfigureAwait(false);
                 stage = ReadStage.Quota;
                 string request = summaryOnly
                     ? """{"id":2,"method":"account/rateLimits/read","params":{"excludeResetCreditDetails":true}}"""
                     : """{"id":2,"method":"account/rateLimits/read"}""";
-                await input.WriteLineAsync(request.AsMemory(), ct);
-                using var reply = await frames.ReceiveAsync(2, ct);
+                await input.WriteLineAsync(request.AsMemory(), ct).ConfigureAwait(false);
+                using var reply = await frames.ReceiveAsync(2, ct).ConfigureAwait(false);
                 return Quota.Parse(reply.RootElement.GetProperty("result"));
-            });
+            }).ConfigureAwait(false);
     }
 
     private static async Task<T> RunAsync<T>(string exe, string directory, string[] args, TimeSpan timeout,
@@ -77,7 +77,7 @@ internal static class AppServer
         Task drain = process.StandardError.BaseStream.CopyToAsync(Stream.Null, lifetime.Token);
         try
         {
-            return await read(process, lifetime.Token).WaitAsync(lifetime.Token);
+            return await read(process, lifetime.Token).WaitAsync(lifetime.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
@@ -94,7 +94,7 @@ internal static class AppServer
                 if (!process.WaitForExit(2000)) throw new ProbeException("CLI shutdown could not be confirmed.");
             }
             lifetime.Cancel();
-            try { await drain.WaitAsync(TimeSpan.FromSeconds(1)); }
+            try { await drain.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false); }
             catch (Exception ex) when (ex is IOException or OperationCanceledException or TimeoutException) { }
         }
     }
@@ -114,7 +114,7 @@ internal static class AppServer
                 if (offset == count)
                 {
                     if (remaining == 0) throw new ProbeException("CLI output exceeded the limit.");
-                    count = await stream.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining)), ct);
+                    count = await stream.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, remaining)), ct).ConfigureAwait(false);
                     if (count == 0) throw new ProbeException("The CLI closed before completing the read.", ReadFailure.Transport);
                     offset = 0;
                     remaining -= count;
@@ -134,7 +134,7 @@ internal static class AppServer
         {
             for (int i = 0; i < 64; i++)
             {
-                var bytes = await NextAsync(ct);
+                var bytes = await NextAsync(ct).ConfigureAwait(false);
                 JsonDocument doc;
                 try { doc = JsonDocument.Parse(bytes, JsonOptions); }
                 catch (JsonException) { throw new ProbeException("Unexpected CLI response format."); }

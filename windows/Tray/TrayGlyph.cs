@@ -37,13 +37,12 @@ internal readonly record struct TrayGlyph(TrayStyle Style, int? Value, int? Inne
         _ => Color.FromArgb(255, 129, 110)
     };
 
-    internal Bitmap Draw(int size)
+    private void Draw(Bitmap bitmap)
     {
-        var bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
         using var g = Graphics.FromImage(bitmap);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        g.ScaleTransform(size / 16f, size / 16f);
+        g.ScaleTransform(bitmap.Width / 16f, bitmap.Height / 16f);
         using var ink = new SolidBrush(Color.FromArgb(13, 22, 29));
         using var tone = new SolidBrush(Cached ? ColorFor(null) : ColorFor(Value));
         bool mark = Busy || Cached;
@@ -95,7 +94,6 @@ internal readonly record struct TrayGlyph(TrayStyle Style, int? Value, int? Inne
             g.FillRectangle(ink, 2, 12, 12, 4);
             g.FillRectangle(color, 3, 13, 10, 2);
         }
-        return bitmap;
     }
 
     [DllImport("user32.dll")]
@@ -103,7 +101,8 @@ internal readonly record struct TrayGlyph(TrayStyle Style, int? Value, int? Inne
 
     internal Icon ToIcon()
     {
-        using var image = Draw(32);
+        using var image = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
+        Draw(image);
         IntPtr handle = image.GetHicon();
         try
         {

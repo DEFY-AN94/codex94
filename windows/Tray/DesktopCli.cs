@@ -5,8 +5,8 @@ using System.Text;
 
 namespace Codex94.Tray;
 
-// Only called by the Find button. Query one package family, never enumerate
-// installations or search PATH. Selection and every read still check the file.
+// The Find button and opt-in connection restoration query one package family.
+// Selection and every read still check the file.
 internal static class DesktopCli
 {
     private const string Family = "OpenAI.Codex_2p2nqsd0c76g0";

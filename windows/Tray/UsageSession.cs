@@ -219,7 +219,8 @@ internal sealed class UsageSession
         TimeSpan? retryAfter = null;
         try
         {
-            var quota = await fetch(Executable!, UseCurrentHome, stop.Token);
+            // The session publishes its result to WPF controls on the UI thread.
+            var quota = await fetch(Executable!, UseCurrentHome, stop.Token).ConfigureAwait(true);
             stop.Token.ThrowIfCancellationRequested();
             Last = new Report(quota, clock.GetUtcNow());
             Error = Issue.None;
