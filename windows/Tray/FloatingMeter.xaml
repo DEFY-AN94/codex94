@@ -1,0 +1,20 @@
+<UserControl x:Class="Codex94.Tray.FloatingMeter" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border BorderThickness="1,0,0,0" BorderBrush="#394149" Padding="16,0" VerticalAlignment="Center">
+        <StackPanel>
+            <TextBlock x:Name="Title" FontSize="11" Foreground="#C5CFD7" FontWeight="SemiBold"/>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="Amount" FontSize="24" FontWeight="Bold" Typography.NumeralAlignment="Tabular"/>
+                <TextBlock x:Name="Suffix" Margin="7,0,0,5" FontSize="11" Foreground="#B2BECD" VerticalAlignment="Bottom"/>
+            </StackPanel>
+            <Grid Height="5" Margin="0,2,0,4">
+                <Border CornerRadius="3" Background="#363F48"/>
+                <Border x:Name="Fill" CornerRadius="3" RenderTransformOrigin="0,0.5">
+                    <Border.RenderTransform><ScaleTransform x:Name="Progress" ScaleX="0"/></Border.RenderTransform>
+                </Border>
+            </Grid>
+            <TextBlock x:Name="Reset" FontSize="11" Foreground="#B4C1CF" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+    </Border>
+</UserControl>

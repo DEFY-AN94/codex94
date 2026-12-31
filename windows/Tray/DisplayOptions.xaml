@@ -1,0 +1,31 @@
+<UserControl x:Class="Codex94.Tray.DisplayOptions" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock x:Name="Heading" FontSize="22" FontWeight="SemiBold" Margin="0,3,0,14"/>
+        <TextBlock x:Name="FrequencyTitle" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <Border Background="#20252C" Padding="3" CornerRadius="10">
+            <UniformGrid x:Name="Frequency" Rows="1"/>
+        </Border>
+        <TextBlock x:Name="FrequencyHelp" Foreground="#B4C1CF" FontSize="12" Margin="0,6,0,14" TextWrapping="Wrap"/>
+        <TextBlock x:Name="TrayTitle" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <Border Background="#20252C" Padding="3" CornerRadius="10">
+            <UniformGrid x:Name="Source" Rows="1"/>
+        </Border>
+        <Border Background="#20252C" Padding="3" CornerRadius="10" Margin="0,8,0,0">
+            <UniformGrid x:Name="Appearance" Rows="1"/>
+        </Border>
+        <TextBlock x:Name="TrayHelp" Foreground="#B4C1CF" FontSize="12" Margin="0,6,0,12" TextWrapping="Wrap"/>
+        <Border Height="1" Background="#30373F"/>
+        <DockPanel Margin="0,9,0,7">
+            <Button x:Name="Toggle" DockPanel.Dock="Right" Click="OnToggle" Foreground="#64E9B2" FontSize="13" Padding="8,5"/>
+            <TextBlock x:Name="StripTitle" VerticalAlignment="Center" FontWeight="SemiBold"/>
+        </DockPanel>
+        <CheckBox x:Name="Pin" Click="OnPin" Margin="0,0,0,12"/>
+        <CheckBox x:Name="AtLaunch" Click="OnAtLaunch" Margin="0,0,0,10"/>
+        <DockPanel LastChildFill="False">
+            <Button x:Name="ResetPosition" Click="OnResetPosition" Padding="0,5" FontSize="13" Foreground="#ADBEE1"/>
+            <TextBlock x:Name="Saved" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="12" Foreground="#A9B8C5"/>
+        </DockPanel>
+    </StackPanel>
+</UserControl>
