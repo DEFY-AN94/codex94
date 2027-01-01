@@ -8,9 +8,10 @@ below applies only to its recorded version and does not validate later releases.
 
 ## 4.4.0 - 2027-01-01
 
-Version `4.4.0 (38)` follows 4.3.3 (37). Release dates use Australia/Melbourne.
-See the [candidate checks](docs/4.4.0-ACCEPTANCE.md) and
-[release record](docs/RELEASING.md#440-candidate-scope).
+[4.4.0 (38)](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0)
+was published on the date above (Australia/Melbourne), following 4.3.3 (37).
+See the [theme and installation checks](docs/4.4.0-ACCEPTANCE.md) and
+[release record](docs/RELEASING.md#440-release-verification--2027-01-01).
 
 ### Added
 

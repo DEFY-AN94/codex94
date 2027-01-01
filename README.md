@@ -7,20 +7,20 @@
 **See how much Codex and Claude Code quota is left and when it resets, right in your Mac menu bar.**
 Click for report age, or open the Dashboard to compare quota windows and Codex Token usage. No Dock icon required.
 
-[Download stable 4.3.3 (37) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.3/Codex94-4.3.3-macos-universal-unnotarized.dmg)
-· [SHA-256 checksum](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.3/Codex94-4.3.3-SHA256SUMS.txt)
-· [Verify and install](#installation) · [Source and release notes](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)
+[Download stable 4.4.0 (38) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.4.0/Codex94-4.4.0-macos-universal-unnotarized.dmg)
+· [SHA-256 checksum](https://github.com/DEFY-AN94/codex94/releases/download/v4.4.0/Codex94-4.4.0-SHA256SUMS.txt)
+· [Verify and install](#installation) · [Source and release notes](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0)
 
 > The DMG is unsigned and unnotarized. The App has an ad-hoc signature only. Verify both files before opening.
 > Codex94 is independent and unofficial, with no affiliation, endorsement or sponsorship from OpenAI or Anthropic.
 
-[Screenshots](#screenshots) · [Features](#features) · [FAQ](#faq) · [Privacy](#security-and-privacy) · [Development](#development-and-build) · [Changelog](CHANGELOG.md)
+[Themes](#interface-themes) · [Screenshots](#screenshots) · [Features](#features) · [FAQ](#faq) · [Privacy](#security-and-privacy) · [Development](#development-and-build) · [Changelog](CHANGELOG.md)
 
 ## Getting started
 
 1. [Verify and install](#installation) Codex94. To monitor Codex, sign in with the official client and choose **Quota only** or **Quota + account**. For Claude alone, open **Services** on first launch. You can choose a Codex mode later in **Dashboard → Connection**.
 2. In **Dashboard → Services**, enable Claude or turn off Codex. Codex94 reads existing Claude Code reports locally in the background. The statusline connection is optional. Opening Services leaves Codex permissions unchanged and automatic Claude CLI reads are off by default.
-3. Choose quota windows, layout and colors in **Display**. Keep a service visible in the floating strip or open **Token usage** for Codex charts and exports.
+3. Choose an [interface theme](#interface-themes), appearance, quota windows and colors in **Display**. Keep a service visible in the floating strip or open **Token usage** for Codex charts and exports.
 
 | What you want to know | Where to look |
 | --- | --- |
@@ -35,8 +35,6 @@ The estimate assumes a steady pace. It needs at least three readings over ten mi
 The estimate disappears when the latest report is ten minutes old. A detected account or plan change starts a new trend.
 Within a cycle, the trend tolerates a one-second shift in either direction from the first reported reset time.
 The estimate uses the latest reset time. Trends add no requests, notifications or saved history.
-
-[4.3.3 changes](CHANGELOG.md#433---2026-12-31) · [Verification record](docs/RELEASING.md#433-release-verification--2026-12-31)
 
 ### Forecast hints and account changes
 
@@ -55,7 +53,7 @@ quota and in-memory Token statistics, then checks once with existing permissions
 Claude checks local files only and waits for reports newer than the switch
 during this run. The action leaves login, connection and CLI settings unchanged.
 
-[Acceptance evidence](docs/4.3.3-ACCEPTANCE.md) · [Windows one-shot CLI experiment](windows/README.md)
+[Account switching checks](docs/4.3.3-ACCEPTANCE.md) · [Windows one-shot CLI experiment](windows/README.md)
 
 Windows validation is separate from the macOS download. It has no background
 monitoring, automatic discovery or access to stored login credentials.
@@ -64,9 +62,10 @@ default. After verifying that directory, add `--use-current-codex-home` to
 use it for one read. If the selected directory is missing or invalid, the
 probe stops without falling back to the default login.
 
-## Interface themes in the development build
+## Interface themes
 
-**4.4.0 (38) is an unreleased candidate.** The stable DMG above remains 4.3.3.
+[4.4.0 changes](CHANGELOG.md#440---2027-01-01) · [Verification record](docs/RELEASING.md#440-release-verification--2027-01-01)
+
 Open **Dashboard → Display**. Pick an **Interface theme** to change the
 layout, or stay on **Classic** to keep the original views. **Appearance**
 retains your existing system, light or dark setting. Layout changes fade
@@ -81,14 +80,14 @@ between colors unless Reduce Motion is on.
 | Orbit | Switch the large double ring between services. The outer track represents five hours and the inner track the week when both are available. |
 
 **Menu bar panel** follows the interface theme by default. You can also
-pin a different style here. In a new panel, use **More actions** for the
-one-time Claude CLI read, display settings or Quit. The CLI action can
+pin a different style here. In any of the five new layouts, use **More actions**
+for a one-time Claude CLI read, display settings or Quit. The CLI action can
 consume Tokens and quota. **Quota details** includes full reset times and
 forecast explanations. The panel identifies the Claude source and report age.
 When a current model limit is low, the collapsed model list names the most
 constrained model and its window. Switching themes leaves your menu bar
 selection, status colors, language and refresh settings intact. See the
-[candidate checklist](docs/4.4.0-ACCEPTANCE.md).
+[theme and installation checks](docs/4.4.0-ACCEPTANCE.md).
 
 When the last Claude report has expired, each new layout shows a **Last
 usage record** with neutral meters, the report time and **Current quota
@@ -196,8 +195,9 @@ in the [release records](docs/RELEASING.md).
 - Customize independent healthy, warning, critical and unavailable colors.
   Quota color thresholds remain 50% and 20%; notification thresholds are
   configured separately. Restoring colors leaves other preferences unchanged.
-- Use **System, Terminal Dark or Terminal Light** appearance and **English or
-  Simplified Chinese**. Dashboard size presets are 900×600, 1280×720, 1440×810
+- Set **Appearance** to **Follow System**, **Light** or **Dark** independently of
+  the theme. Choose **English** or **Simplified Chinese**.
+  Dashboard size presets are 900×600, 1280×720, 1440×810
   and 1920×1080 logical points, fitted to the current screen.
 - **Launch at login** is available from either supported installation location.
   **About** shows and copies the exact running version/build; **Diagnostics**
@@ -319,8 +319,8 @@ can start; repeated one-time clicks do not queue extra reads.
 ## Installation
 
 The published stable release is
-[`v4.3.3 (37)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3),
-released on **2026-12-31** (Australia/Melbourne), with a Universal 2 DMG and source
+[`v4.4.0 (38)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0),
+released on **2027-01-01** (Australia/Melbourne), with a Universal 2 DMG and source
 from the same annotated tag. The download and clone instructions below use
 that release. Later documentation commits leave the tag and assets unchanged.
 
@@ -354,27 +354,27 @@ precedence; an invalid manual choice is not silently bypassed.
 ### Install the Universal DMG
 
 Download both stable assets from the
-[`v4.3.3` release page](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3):
+[`v4.4.0` release page](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0):
 
-- `Codex94-4.3.3-macos-universal-unnotarized.dmg`
-- `Codex94-4.3.3-SHA256SUMS.txt`
+- `Codex94-4.4.0-macos-universal-unnotarized.dmg`
+- `Codex94-4.4.0-SHA256SUMS.txt`
 
 The DMG supports Apple Silicon (`arm64`) and Intel (`x86_64`) on macOS
 14 or later. Verify the checksum before opening it:
 
 ```bash
-shasum -a 256 -c Codex94-4.3.3-SHA256SUMS.txt
+shasum -a 256 -c Codex94-4.4.0-SHA256SUMS.txt
 ```
 
 If you have the GitHub CLI, verify that the exact DMG came from this
 repository's GitHub workflow and commit:
 
 ```bash
-gh attestation verify Codex94-4.3.3-macos-universal-unnotarized.dmg \
+gh attestation verify Codex94-4.4.0-macos-universal-unnotarized.dmg \
   -R DEFY-AN94/codex94 \
   --signer-workflow DEFY-AN94/codex94/.github/workflows/ci.yml \
   --source-ref refs/heads/main \
-  --source-digest e3377ace0c60aade0303dd2d4ca5f274383733b0 \
+  --source-digest dd8fdb68e40c5cb30d3766c24239acc65cf4d388 \
   --deny-self-hosted-runners
 ```
 
@@ -398,7 +398,7 @@ This public repository needs no GitHub authentication. Clone the published
 stable source tag:
 
 ```bash
-git clone --branch v4.3.3 --depth 1 https://github.com/DEFY-AN94/codex94.git
+git clone --branch v4.4.0 --depth 1 https://github.com/DEFY-AN94/codex94.git
 ```
 
 Then build the selected tag:

@@ -1,14 +1,14 @@
 # Component ownership and reuse
 
 This describes ownership and reuse constraints for the published
-[`4.3.3 (37)` release](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3),
-published on 2026-12-31 (Australia/Melbourne). It includes the changes
+[`4.4.0 (38)` release](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0),
+published on 2027-01-01 (Australia/Melbourne). It includes the changes
 developed for the unpublished `4.1.8 (32)` candidate and retains the
 unpublished `4.0.2 (23)` work carried into 4.1.0.
 Test results and final package acceptance are separate evidence; this document
 defines component responsibilities, not a substitute for those records.
 
-## 4.4.0 candidate — interface themes
+## 4.4.0 — interface themes
 
 - `PreferencesStore.theme` still controls AppKit appearance. The optional
   `popoverTheme` overrides `interfaceTheme` for the panel only. A style change
