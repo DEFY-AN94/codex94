@@ -42,6 +42,20 @@ jobs:
           dotnet publish QuotaProbe.Tests -c Release -r win-x64 --self-contained true -o $target
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & (Join-Path $target 'QuotaProbe.Tests.exe')
+      - name: Exercise Windows tray callbacks and WPF with a synthetic CLI
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP 'Codex94 Tray Tests'
+          dotnet publish Tray.Tests -c Release -r win-x64 --self-contained true -o $target
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $target 'Tray.Tests.exe')
+      - name: Check both Windows x64 tray packages without uploading them
+        run: |
+          foreach ($portable in 'false', 'true') {
+            $target = Join-Path $env:RUNNER_TEMP "Codex94-Tray-$portable"
+            dotnet publish Tray -c Release -r win-x64 --self-contained $portable -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=$portable -o $target
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (!(Test-Path -LiteralPath (Join-Path $target 'Codex94.exe') -PathType Leaf)) { throw "Missing Windows tray app" }
+          }
       - name: Build both Windows architectures without publishing artifacts
         run: |
           foreach ($rid in 'win-x64', 'win-arm64') {

@@ -8,6 +8,34 @@ unpublished `4.0.2 (23)` work carried into 4.1.0.
 Test results and final package acceptance are separate evidence; this document
 defines component responsibilities, not a substitute for those records.
 
+## Windows tray preview
+
+- `windows/QuotaReader` owns executable and home checks, bounded child
+  processes, the app-server exchange and quota parsing. The CLI probe and
+  Windows tray both call `QuotaClient.ReadOnceAsync`. Neither is an Xcode target.
+- `UsageSession` owns one cancellable operation and the most recent successful
+  report. The panel, icon and floating strip share it. `RefreshSchedule` uses
+  elapsed time for intervals and retries, wall time for freshness and a
+  consumed reset watermark for the current connection. Manual mode disables
+  automatic admission. All display-only operations remain local.
+- `RpcFailure` converts a matched error envelope into a closed category and
+  an optional bounded delay. Provider messages are never forwarded. Timeouts,
+  interrupted transport, network errors and temporary server failures share
+  one recovery sequence even when no snapshot exists. After 5, 20 and 60
+  seconds, the delay is the shorter of the selected interval and two minutes.
+  Throttling uses the selected interval as a floor. Valid longer service
+  delays take precedence. A success clears recovery. Explicit authentication
+  failures and invalid protocol data cannot initiate a retry.
+- `PreferencesStore` loads a bounded, versioned settings file and saves it via
+  a same-directory replacement. The optional home comparison tag can only
+  restore a newly located desktop CLI. Selecting a different program clears
+  prior state. Demo data is a separate presentation and never enters the session.
+- `TrayHost` owns icon handles, the single dispatcher timer, activation and
+  power/display events. It creates WPF surfaces on demand. The panel stays
+  open on explicit launch and dismisses on focus loss when used as a flyout.
+  `FloatingStrip` delegates reads to the session. Movement and expansion
+  never start requests. Geometry fits the active monitor's work area.
+
 ## 4.4.0 — interface themes
 
 - `PreferencesStore.theme` still controls AppKit appearance. The optional

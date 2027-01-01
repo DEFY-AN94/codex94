@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
-using Codex94.QuotaProbe;
+using Codex94.QuotaReader;
 
 // The test executable is also the fixture child. It has no locator, real CLI
 // path, provider state or dependency on the host's sign-in.
@@ -20,6 +20,7 @@ internal static class Program
     {
         if (args.Length > 0) return await FakeServer(args);
         TestWindows();
+        TestRpcErrors();
         string self = Environment.ProcessPath!;
         Check(Path.GetFileNameWithoutExtension(self) != "dotnet", "Use the test apphost, not a DLL.");
         var root = Directory.CreateTempSubdirectory("QuotaProbe-tests-");
@@ -31,12 +32,25 @@ internal static class Program
                 CheckPathRules(root.FullName);
                 await CheckWindowsCommand(self);
             }
-            foreach (string name in new[] { "weekly", "notifications", "split", "stderr", "linger" })
+            foreach (string name in new[] { "weekly", "legacy-client", "notifications", "split", "stderr", "linger" })
             {
                 var quota = await Read(name);
                 Check(quota.Weekly?.Remaining == 73 && quota.FiveHour == null, name);
                 Check(!quota.Display(DateTimeOffset.UnixEpoch).Contains(Sentinel), "Redaction");
                 Check(File.Exists(Path.Combine(root.FullName, name, "handshake-ok")), "Missing handshake");
+            }
+            foreach (var (scenario, kind) in new[] {
+                ("network", ReadFailure.Network), ("down", ReadFailure.Service),
+                ("auth-required", ReadFailure.Rejected), ("throttle", ReadFailure.Throttled),
+                ("ambiguous", ReadFailure.Protocol), ("invalid-params", ReadFailure.Version) })
+            {
+                try { await Read(scenario); throw new InvalidOperationException("Failed RPC became success"); }
+                catch (ProbeException ex)
+                {
+                    Check(ex.Failure == kind, scenario + " mapped to " + ex.Failure);
+                    Check(!ex.Message.Contains(Sentinel), "RPC message reached the UI");
+                    if (kind == ReadFailure.Throttled) Check(ex.RetryAfter == TimeSpan.FromSeconds(90), "Backoff not propagated");
+                }
             }
             foreach (string name in new[] { "wrong-version", "version-exit", "corrupt", "login",
                        "approval", "duplicate-id", "wrong-id", "missing", "flood", "oversize", "early-exit" })
@@ -46,8 +60,15 @@ internal static class Program
                 if (name is "wrong-version" or "version-exit")
                     Check(!File.Exists(Path.Combine(root.FullName, name, "server-pid")), "Failed version allowed a launch");
             }
-            try { await Read("slow", TimeSpan.FromSeconds(3)); throw new InvalidOperationException("No timeout"); }
-            catch (TimeoutException) { Check(true, "Timed out"); }
+            foreach (var (scenario, stage) in new[] { ("slow-version", ReadStage.Version),
+                ("slow-init", ReadStage.Initialize), ("slow", ReadStage.Quota) })
+            {
+                try { await Read(scenario, TimeSpan.FromSeconds(3)); throw new InvalidOperationException("No timeout"); }
+                catch (ProbeTimeoutException ex)
+                {
+                    Check(ex.Stage == stage && !ex.Message.Contains(Sentinel), "Timeout stage " + scenario);
+                }
+            }
             using var cts = new CancellationTokenSource();
             var pending = Read("cancel", token: cts.Token);
             var marker = Path.Combine(root.FullName, "cancel", "handshake-ok");
@@ -204,16 +225,18 @@ internal static class Program
     {
         var probe = Path.Combine(root, "codex.exe");
         File.WriteAllText(probe, "path validation fixture");
-        Check(Codex94.QuotaProbe.Program.IsNativeCodex(probe), "Absolute native path rejected");
+        Check(QuotaClient.InspectExecutable(probe) == ExecutableKind.Invalid, "Non-PE file accepted");
+        File.Copy(Environment.ProcessPath!, probe, overwrite: true);
+        Check(QuotaClient.InspectExecutable(probe) == ExecutableKind.Console, "Absolute native path rejected");
         foreach (var name in new[] { "codex.exe", "codex.cmd", "codex.ps1", "other.exe" })
-            Check(!Codex94.QuotaProbe.Program.IsNativeCodex(name), "Bare executable accepted");
+            Check(QuotaClient.InspectExecutable(name) == ExecutableKind.Invalid, "Bare executable accepted");
         foreach (var name in new[] { "codex.cmd", "codex.ps1", "other.exe" })
         {
             var item = Path.Combine(root, name);
             File.WriteAllText(item, "not executed");
-            Check(!Codex94.QuotaProbe.Program.IsNativeCodex(item), "Script or unrelated executable accepted");
+            Check(QuotaClient.InspectExecutable(item) == ExecutableKind.Invalid, "Script or unrelated executable accepted");
         }
-        Check(!Codex94.QuotaProbe.Program.IsNativeCodex(probe + ":extra"), "Stream path accepted");
+        Check(QuotaClient.InspectExecutable(probe + ":extra") == ExecutableKind.Invalid, "Stream path accepted");
     }
 
     private static void TestWindows()
@@ -227,6 +250,13 @@ internal static class Program
         var q = Parse("""{"rateLimits":{"primary":{"usedPercent":100,"windowDurationMins":300},"secondary":{"usedPercent":0,"windowDurationMins":10080}}}""");
         Check(q.FiveHour?.Remaining == 0 && q.Weekly?.Remaining == 100, "True zero and 100");
         Check(q.Weekly?.Reset is null, "Unknown reset");
+        Check(q.ResetCredits == null, "Missing credits must remain unknown");
+        foreach (string count in new[] { "0", "7", "-1", "1.2", "null", "false", "\"3\"", "2147483648" })
+        {
+            var item = Parse("""{"rateLimits":{"secondary":""" + Weekly +
+                """},"rateLimitResetCredits":{"credits":[{},{}],"availableCount":""" + count + "}}");
+            Check(item.ResetCredits == (count == "0" ? 0 : count == "7" ? 7 : (int?)null), "Strict credit count");
+        }
         q = Parse("""{"rateLimits":{"limitId":"base","primary":{"windowDurationMins":300,"usedPercent":10}},"rateLimitsByLimitId":{"base":{"primary":{"windowDurationMins":300,"usedPercent":54},"secondary":{"windowDurationMins":60,"usedPercent":99}},"other":{"primary":{"windowDurationMins":300,"usedPercent":99}}},"ordinaryUsageAllowed":false}""");
         Check(q.FiveHour?.Remaining == 46 && q.OtherWindow && q.Allowed == false, "Default bucket or restriction");
         Check(q.Display(DateTimeOffset.UtcNow).Contains("restricted"), "Suppressed restriction");
@@ -249,6 +279,53 @@ internal static class Program
         }
     }
 
+    private static void TestRpcErrors()
+    {
+        foreach (var (code, message, kind) in new[] {
+            (-32603, "failed to fetch codex rate limits: error sending request for url", ReadFailure.Network),
+            (-32603, "timed out", ReadFailure.Network),
+            (-32603, "DNS error", ReadFailure.Network),
+            (-32603, "connection reset by peer", ReadFailure.Network),
+            (-32603, "failed to fetch codex rate limits: GET usage failed: 502 Bad Gateway; body=login required", ReadFailure.Service),
+            (-32603, "failed to fetch codex rate limits: no snapshots returned", ReadFailure.NoQuota),
+            (-32603, "GET usage failed: 401 Unauthorized; body=network error", ReadFailure.Rejected),
+            (-32603, "HTTP/2 403", ReadFailure.Rejected),
+            (-32603, "HTTP 429", ReadFailure.Throttled),
+            (-32603, "HTTP 408", ReadFailure.Service),
+            (-32603, "internal error", ReadFailure.Service),
+            (-32001, "Server overloaded", ReadFailure.Service),
+            (-32600, "chatgpt authentication required to read rate limits", ReadFailure.Rejected),
+            (-32600, "invalid request", ReadFailure.Version),
+            (-32602, "invalid params", ReadFailure.Version),
+            (-32601, "method not found", ReadFailure.Version),
+            (401, "timeout", ReadFailure.Rejected),
+            (403, "error sending request", ReadFailure.Rejected),
+            (429, "too many requests", ReadFailure.Throttled),
+            (503, "unavailable", ReadFailure.Service),
+            (404, "not found", ReadFailure.Protocol),
+            (17, "unrecognized error", ReadFailure.Protocol) })
+        {
+            using var doc = JsonDocument.Parse(JsonSerializer.Serialize(new {code, message = message + " " + Sentinel}));
+            var failure = RpcFailure.Classify(doc.RootElement, true);
+            Check(failure.Failure == kind, $"Unexpected classification {code} -> {failure.Failure}, expected {kind}");
+            Check(!failure.Message.Contains(Sentinel), "Provider text leaked");
+        }
+        foreach (string invalid in new[] { "null", "[]", "{}", """{"message":"timeout"}""",
+                       """{"code":"-32603","message":"timeout"}""", """{"code":-32603,"message":true}""" })
+        {
+            using var doc = JsonDocument.Parse(invalid);
+            Check(RpcFailure.Classify(doc.RootElement, true).Failure == ReadFailure.Protocol, "Malformed error is not retryable");
+        }
+        using var opaque = JsonDocument.Parse("""{"code":-32603,"message":"unknown"}""");
+        Check(RpcFailure.Classify(opaque.RootElement, false).Failure == ReadFailure.Protocol, "Unknown handshake was retried");
+        using var denied = JsonDocument.Parse("""{"code":-32603,"message":"timeout","data":{"httpStatusCode":401}}""");
+        Check(RpcFailure.Classify(denied.RootElement, true).Failure == ReadFailure.Rejected, "Authentication took lower priority");
+        using var limited = JsonDocument.Parse("""{"code":-32603,"message":"busy","data":{"statusCode":503,"retryAfterSeconds":75}}""");
+        Check(RpcFailure.Classify(limited.RootElement, true).RetryAfter == TimeSpan.FromSeconds(75), "Server delay lost");
+        using var badDelay = JsonDocument.Parse("""{"code":429,"message":"busy","data":{"retryAfterSeconds":2147483647}}""");
+        Check(RpcFailure.Classify(badDelay.RootElement, true).RetryAfter == null, "Hostile delay accepted");
+    }
+
     private static async Task<int> FakeServer(string[] args)
     {
         string name = Path.GetFileName(Environment.CurrentDirectory);
@@ -268,7 +345,9 @@ internal static class Program
         if (args is ["--version"])
         {
             if (!commandTest) File.WriteAllText("version-ok", "");
-            Console.WriteLine(name == "wrong-version" ? Sentinel : "codex-cli 0.180.0-alpha.5.1");
+            if (name == "slow-version") await Task.Delay(30_000);
+            Console.WriteLine(name == "wrong-version" ? Sentinel : name == "legacy-client"
+                ? "codex-cli 0.179.0" : "codex-cli 0.180.0-alpha.5.1");
             return name == "version-exit" ? 1 : 0;
         }
         if (args is not ["-s", "read-only", "-a", "never", "app-server"] ||
@@ -277,6 +356,7 @@ internal static class Program
         if (name == "early-exit") return 0;
         if (name == "stderr") Console.Error.Write(new string('x', 250_000));
         if (!Request("initialize", 1)) return 92;
+        if (name == "slow-init") await Task.Delay(30_000);
         Console.WriteLine("""{"id":1,"result":{}}""");
         if (!Request("initialized", null) || !Request("account/rateLimits/read", 2)) return 93;
         if (!commandTest) File.WriteAllText("handshake-ok", "");
@@ -284,6 +364,12 @@ internal static class Program
                     "\",\"rateLimits\":{\"secondary\":" + Weekly + "}}}";
         switch (name)
         {
+            case "network": Console.WriteLine(Rpc(-32603, "error sending request for url")); break;
+            case "down": Console.WriteLine(Rpc(-32603, "HTTP 503")); break;
+            case "auth-required": Console.WriteLine(Rpc(-32600, "authentication required")); break;
+            case "throttle": Console.WriteLine(Rpc(429, "Too many requests")); break;
+            case "invalid-params": Console.WriteLine(Rpc(-32602, "invalid params")); break;
+            case "ambiguous": Console.WriteLine("""{"id":2,"error":{"code":-32603,"message":"timeout"},"result":{}}"""); break;
             case "slow": case "cancel": await Task.Delay(30_000); break;
             case "corrupt": Console.WriteLine("{" + Sentinel); break;
             case "missing": Console.WriteLine("""{"id":2,"result":null}"""); break;
@@ -309,14 +395,20 @@ internal static class Program
         if (!commandTest) File.WriteAllText("unexpected-input", "");
         return 94;
 
-        static bool Request(string method, int? id)
+        static string Rpc(int code, string message) => JsonSerializer.Serialize(new {
+            id = 2, error = new { code, message = message + " " + Sentinel, data = new { retryAfterSeconds = 90 } }
+        });
+
+        bool Request(string method, int? id)
         {
             using var doc = JsonDocument.Parse(Console.ReadLine() ?? "{}");
             var obj = doc.RootElement;
-            return obj.GetProperty("method").GetString() == method &&
-                   (id == null ? !obj.TryGetProperty("id", out _) : obj.GetProperty("id").GetInt32() == id) &&
-                   (id == 1 ? obj.GetProperty("params").TryGetProperty("clientInfo", out _) :
-                               !obj.TryGetProperty("params", out _));
+            if (obj.GetProperty("method").GetString() != method ||
+                (id == null ? obj.TryGetProperty("id", out _) : obj.GetProperty("id").GetInt32() != id)) return false;
+            if (id == 1) return obj.GetProperty("params").TryGetProperty("clientInfo", out _);
+            if (id == 2 && name != "legacy-client")
+                return obj.GetProperty("params").GetRawText() == """{"excludeResetCreditDetails":true}""";
+            return !obj.TryGetProperty("params", out _);
         }
     }
 }

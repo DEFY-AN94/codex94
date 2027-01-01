@@ -1,0 +1,107 @@
+<Window x:Class="Codex94.Tray.FloatingStrip" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Codex94.Tray"
+        Title="Codex94" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
+        WindowStyle="None" WindowStartupLocation="Manual" Width="480" Height="90"
+        AllowsTransparency="True" Background="Transparent" UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI"
+        Foreground="#F3F7FB" PreviewKeyDown="KeyPressed" Closing="OnClosing">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#B7C6D4"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#29343D"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#375044"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Path">
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+            <Setter Property="StrokeThickness" Value="1.6"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+    <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+        <Border x:Name="Card" CornerRadius="19" BorderBrush="#46525C" BorderThickness="1" Width="480"
+                MouseLeftButtonDown="DragStrip" Cursor="SizeAll">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#172528" Offset="0"/>
+                    <GradientStop Color="#171B22" Offset="0.57"/>
+                    <GradientStop Color="#13161C" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel>
+                <DockPanel Height="88" Margin="14,0,10,0">
+                    <StackPanel Width="146" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="#0B141A" CornerRadius="10" BorderThickness="1" BorderBrush="#2C4045"
+                                Width="38" Height="40" Margin="0,0,9,0">
+                            <Path Data="M1 2 L9 9 L1 16 M12 16 H21" HorizontalAlignment="Center" Stroke="#64E9B2" StrokeThickness="2.6"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="Brand" Text="Codex94" FontWeight="SemiBold" FontSize="15"/>
+                            <Button x:Name="RefreshButton" Click="Refresh" Padding="2,3" HorizontalAlignment="Left" Margin="-3,2,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path x:Name="RefreshIcon" Data="M11 5 A5 5 0 1 0 11 8 M11 1 V5 H7"
+                                          StrokeThickness="1.3" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="Age" FontSize="11" MaxWidth="83" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                    <Border DockPanel.Dock="Right" BorderThickness="1,0,0,0" BorderBrush="#394149" Padding="7,0,0,0" Height="54">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="PinButton" Click="Pin" Width="32" Height="34">
+                                <Path Data="M4 1 H12 M5 1 V6 L2 10 H14 L11 6 V1 M8 10 V16"/>
+                            </Button>
+                            <Button x:Name="ExpandButton" Click="Expand" Width="32" Height="34">
+                                <Path x:Name="Chevron" Data="M1 1 L7 7 L13 1" RenderTransformOrigin="0.5,0.5"/>
+                            </Button>
+                            <Button x:Name="HideButton" Click="Dismiss" Width="32" Height="34">
+                                <Path Data="M1 2 L15 15 M3 5 Q0 7 0 8 Q5 15 11 12 M6 3 Q12 2 16 8 L14 10 M7 7 A2 2 0 0 0 10 10"/>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                    <UniformGrid Rows="1">
+                        <local:FloatingMeter x:Name="Five"/>
+                        <local:FloatingMeter x:Name="Week"/>
+                    </UniformGrid>
+                </DockPanel>
+                <Border x:Name="Details" Visibility="Collapsed" BorderThickness="0,1,0,0" Height="42" BorderBrush="#333D45" Padding="16,0,12,0">
+                    <DockPanel>
+                        <Button x:Name="OpenButton" DockPanel.Dock="Right" Click="OpenPanel" FontSize="12"
+                                Foreground="#65E9B2" Padding="8,5" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="DetailText" FontSize="12" Foreground="#CCD6E3" Margin="0,0,8,0"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+    </Viewbox>
+</Window>

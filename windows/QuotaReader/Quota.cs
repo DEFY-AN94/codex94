@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Text.Json;
 
-namespace Codex94.QuotaProbe;
+namespace Codex94.QuotaReader;
 
 // Only normalized numeric fields leave the parser. No account, plan, credit ID,
 // executable path, server message or raw JSON is part of the returned model.
-internal sealed record Window(int Minutes, int Remaining, DateTimeOffset? Reset);
-internal sealed record Quota(Window? FiveHour, Window? Weekly, bool OtherWindow, bool? Allowed)
+public sealed record QuotaWindow(int Minutes, int Remaining, DateTimeOffset? Reset);
+public sealed record Quota(QuotaWindow? FiveHour, QuotaWindow? Weekly, bool OtherWindow, bool? Allowed,
+                           int? ResetCredits = null)
 {
     private static bool Object(JsonElement item, string key, out JsonElement value) =>
         item.TryGetProperty(key, out value) && value.ValueKind == JsonValueKind.Object;
@@ -29,11 +30,11 @@ internal sealed record Quota(Window? FiveHour, Window? Weekly, bool OtherWindow,
         if (Object(result, "rateLimitsByLimitId", out var map) && Object(map, id, out var preferred))
             bucket = preferred;
         else if (!hasLegacy)
-            throw new ProbeException("No shared quota bucket was returned.");
+            throw new ProbeException("No shared quota bucket was returned.", ReadFailure.NoQuota);
 
         bool? allowed = result.TryGetProperty("ordinaryUsageAllowed", out var flag) &&
                         flag.ValueKind is JsonValueKind.True or JsonValueKind.False ? flag.GetBoolean() : null;
-        Window? shortWindow = null, week = null;
+        QuotaWindow? shortWindow = null, week = null;
         bool other = false;
         foreach (var key in new[] { "primary", "secondary" })
         {
@@ -46,7 +47,7 @@ internal sealed record Quota(Window? FiveHour, Window? Weekly, bool OtherWindow,
             }
             DateTimeOffset? reset = Integer(item, "resetsAt", out long seconds) && seconds is >= 0 and <= 253402300799
                 ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;
-            var w = new Window((int)minutes, 100 - (int)used, reset);
+            var w = new QuotaWindow((int)minutes, 100 - (int)used, reset);
             if (minutes is >= 240 and <= 360)
                 shortWindow = Lower(shortWindow, w);
             else if (minutes is >= 9000 and <= 11000)
@@ -55,13 +56,16 @@ internal sealed record Quota(Window? FiveHour, Window? Weekly, bool OtherWindow,
                 other = true;
         }
         if (shortWindow == null && week == null)
-            throw new ProbeException(other ? "Unsupported quota window." : "No valid quota window.");
-        return new(shortWindow, week, other, allowed);
+            throw new ProbeException(other ? "Unsupported quota window." : "No valid quota window.", ReadFailure.NoQuota);
+        int? credits = Object(result, "rateLimitResetCredits", out var counts) &&
+                       Integer(counts, "availableCount", out long count) && count is >= 0 and <= int.MaxValue
+            ? (int)count : null;
+        return new(shortWindow, week, other, allowed, credits);
     }
 
-    private static Window Lower(Window? a, Window b) => a == null || b.Remaining < a.Remaining ? b : a;
+    private static QuotaWindow Lower(QuotaWindow? a, QuotaWindow b) => a == null || b.Remaining < a.Remaining ? b : a;
 
-    internal string Display(DateTimeOffset now)
+    public string Display(DateTimeOffset now)
     {
         var rows = new List<string> { "Codex · one read of the shared quota" };
         if (Allowed == false) rows.Add("The service reports that ordinary included usage is restricted.");

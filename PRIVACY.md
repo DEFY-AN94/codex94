@@ -6,6 +6,28 @@ stable version is [`v4.4.0 (38)`](https://github.com/DEFY-AN94/codex94/releases/
 released on 2027-01-01 (Australia/Melbourne). It includes the user-triggered
 public GitHub release check described below, without automatic installation.
 
+## Windows tray preview
+
+The tray shows the selected executable and current custom home locally
+for verification. After connecting, automatic checks default to five minutes.
+Choose manual mode to stop them. Only the CLI handles authentication and may
+contact its service. Quota, reset credits and errors are held in memory.
+The icon, tooltip and floating strip can expose readings during screen sharing.
+During an outage, retries keep the last successful reading and original
+timestamp. Only a fixed failure category and the next retry time are shown.
+The tray does not save error bodies or attempt logs. Supported CLI versions
+are asked to omit reset-credit detail rows while returning the available count.
+
+`%LOCALAPPDATA%\Codex94\windows.v1.json` stores display language, interval,
+icon style, quota window choice, strip pin state, position and startup visibility.
+If **Remember desktop connection** is enabled, a successful connection saves
+a salt and comparison digest of the launch home choice. The tray can then
+look up the installed Codex package again and reconnect at startup in the
+same environment. No raw path, account identity, credential, quota, response
+or reading history goes into this file. Manually browsed CLI files are
+session-only. Clearing the connection also removes its saved comparison tag.
+The application does not change the system environment or official login.
+
 ## 4.3.3 — account boundaries and Windows probe
 
 The new Mac timing labels retain only check and change timestamps in memory.

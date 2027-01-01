@@ -9,6 +9,36 @@ quota cache, selected model or automatic CLI policy. The themed panel uses
 the existing one-time Claude action with its visible quota warning. Expanding
 the menu of actions does not invoke the CLI.
 
+## Windows tray preview
+
+The tray and console probe share the same CLI boundary. The tray's **Find
+desktop CLI** action asks Windows for the current user's installed Codex
+package and checks only the bundled console program. An ambiguous package
+result requires manual selection. Both entry points check the local path
+and Windows executable subsystem before running the version check. This
+prevents accidentally launching the similarly named GUI. It cannot verify
+the publisher or prevent file replacement. Choose trusted programs only.
+
+Choose the executable and confirm any current custom home before connecting.
+The default interval is five minutes. Manual mode disables scheduled reads,
+including wake, open, reset and retry triggers. Connection restoration is a
+separate opt-in limited to the packaged desktop CLI. The tray re-resolves
+the package on launch, compares a salted tag of the home choice and repeats
+path checks before each read. A changed home requires reconnection. A saved
+file cannot supply arbitrary executable paths, arguments, commands or home
+directories. A matching directory does not prove account identity.
+
+On Windows, error handling examines only a matched RPC envelope, a bounded
+message prefix and fixed status/delay fields. Errors never supply commands
+or request destinations. Malformed responses, ambiguous results and explicit
+authentication or permission errors do not start automatic retries. Temporary
+failures reuse the same single-flight reader, CLI checks and local pipes.
+Recovery does not alter the machine's network, proxy settings or login.
+
+Starting with `--tray` hides the main panel but still honors a remembered
+connection. The CLI probe remains one-shot. Tests use synthetic hosts and
+temporary settings. Neither the panel nor the strip can consume reset credits.
+
 ## 4.3.3 — account boundaries and Windows probe
 
 The Mac account-change controls retire pending work and clear the selected

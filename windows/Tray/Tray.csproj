@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Codex94</AssemblyName>
+    <RootNamespace>Codex94.Tray</RootNamespace>
+    <Version>0.2.0-preview.2</Version>
+    <Description>Codex94 for Windows · Quota monitor</Description>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Codex94.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../QuotaReader/QuotaReader.csproj" />
+    <EmbeddedResource Include="Codex94.ico" LogicalName="Codex94.ico" />
+    <Resource Include="../../Codex94/Assets.xcassets/AppIcon.appiconset/icon_128x128.png" Link="Brand.png" />
+    <InternalsVisibleTo Include="Tray.Tests" />
+  </ItemGroup>
+</Project>

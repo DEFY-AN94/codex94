@@ -5,6 +5,6 @@
     <Description>Experimental Windows one-shot quota reader for Codex94</Description>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="QuotaProbe.Tests" />
+    <ProjectReference Include="../QuotaReader/QuotaReader.csproj" />
   </ItemGroup>
 </Project>

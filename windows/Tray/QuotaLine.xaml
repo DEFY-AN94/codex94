@@ -1,0 +1,14 @@
+<UserControl x:Class="Codex94.Tray.QuotaLine" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <DockPanel LastChildFill="True">
+            <TextBlock DockPanel.Dock="Right" x:Name="Value" FontSize="25" FontWeight="SemiBold"
+                       Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"/>
+            <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="Label" FontSize="15" Foreground="#F3F7FB" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock x:Name="Reset" Foreground="#C6D1DD" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/>
+        <TextBlock x:Name="Countdown" Foreground="#AAB6C5" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+</UserControl>

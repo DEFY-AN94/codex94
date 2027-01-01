@@ -1,7 +1,9 @@
 # Changelog
 
-All notable changes to Codex94 are documented here. For the current feature
-set and installation instructions, see [README.md](README.md) or
+For Windows tray 0.2.0-preview.2 and its recovery changes, see the
+[Windows changelog](windows/CHANGELOG.md).
+
+For current features and installation, see [README.md](README.md) or
 [README.zh-CN.md](README.zh-CN.md). Exact candidate, CI, artifact and installation
 evidence lives in [docs/RELEASING.md](docs/RELEASING.md). Historical validation
 below applies only to its recorded version and does not validate later releases.
