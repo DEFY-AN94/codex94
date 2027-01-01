@@ -7,20 +7,20 @@
 **在 Mac 菜单栏查看 Codex 和 Claude Code 还剩多少额度、何时重置。**
 点击菜单栏图标即可查看报告时间，打开仪表盘可对比各个额度窗口和 Codex Token 用量。无需常驻 Dock。
 
-[下载稳定版 4.3.3 (37) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.3/Codex94-4.3.3-macos-universal-unnotarized.dmg)
-· [下载 SHA-256 校验文件](https://github.com/DEFY-AN94/codex94/releases/download/v4.3.3/Codex94-4.3.3-SHA256SUMS.txt)
-· [核验与安装](#安装) · [源码与发布记录](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)
+[下载稳定版 4.4.0 (38) · Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.4.0/Codex94-4.4.0-macos-universal-unnotarized.dmg)
+· [下载 SHA-256 校验文件](https://github.com/DEFY-AN94/codex94/releases/download/v4.4.0/Codex94-4.4.0-SHA256SUMS.txt)
+· [核验与安装](#安装) · [源码与发布记录](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0)
 
 > DMG 未签名、未经过 Apple 公证，内部 App 仅为 ad-hoc 签名。请先核验文件，再决定是否打开。
 > 这是独立的非官方项目，与 OpenAI、Anthropic 无隶属关系，也未获其认可或赞助。
 
-[界面截图](#界面截图) · [功能详情](#功能详情) · [常见问题](#常见问题) · [安全与隐私](#安全与隐私) · [开发与构建](#开发与构建) · [更新记录](CHANGELOG.md)
+[界面主题](#界面主题) · [界面截图](#界面截图) · [功能详情](#功能详情) · [常见问题](#常见问题) · [安全与隐私](#安全与隐私) · [开发与构建](#开发与构建) · [更新记录](CHANGELOG.md)
 
 ## 开始使用
 
 1. [核验并安装](#安装) Codex94。需要监控 Codex 时，先在官方客户端登录，再选择**仅额度**或**额度 + 账号信息**。只用 Claude 时，首次打开可直接进入「服务」，稍后再到 **仪表盘 → 连接** 选择 Codex 数据模式。
 2. 在 **仪表盘 → 服务** 中启用 Claude 或关闭 Codex。Codex94 在后台读取 Claude Code 已有的本地报告，状态栏连接可按需选择。仅打开「服务」不会改变 Codex 权限，自动调用 Claude CLI 默认关闭。
-3. 在**显示**页选额度窗口、布局和颜色。用悬浮条常看指定服务，在 **Token 统计**查看 Codex 用量并导出图表。
+3. 在**显示**页选择[界面主题](#界面主题)、明暗模式、额度窗口和颜色。用悬浮条常看指定服务，在 **Token 统计**查看 Codex 用量并导出图表。
 
 | 想了解什么 | 在哪里看 |
 | --- | --- |
@@ -36,8 +36,6 @@
 同一周期内，重置时间相对首份报告前后偏差不超过 1 秒时，趋势会保留。
 估算采用最新报告的重置时间。趋势功能不会额外发起请求、发送通知或保存历史记录。
 
-[4.3.3 更新记录](CHANGELOG.md#433---2026-12-31) · [发布核验记录](docs/RELEASING.md#433-release-verification--2026-12-31)
-
 ### 预测提示与账号切换
 
 总览和弹出面板会解释预测为何没有出现，包括样本不足、变化过小和报告过期。
@@ -52,7 +50,7 @@ Codex 同时清除保存的额度和内存中的 Token 统计，再按原有权�
 Claude 仅检查本地文件，本次运行等待换号后产生的新报告。
 操作不会更改登录、已有连接或 CLI 设置。
 
-[4.3.3 验收范围](docs/4.3.3-ACCEPTANCE.md)
+[账号切换验收](docs/4.3.3-ACCEPTANCE.md)
 
 ## Windows 托盘预览
 
@@ -65,9 +63,10 @@ Claude 仅检查本地文件，本次运行等待换号后产生的新报告。
 设置自动保存，记住桌面版连接需单独勾选。登录由官方 CLI 处理，查询时可能联网。
 **查看演示**只用示例数据。Windows 版不包含 Claude、额度历史或自动安装，Mac 的 DMG 保持不变。
 
-## 开发版的界面主题
+## 界面主题
 
-**4.4.0 (38) 是尚未发布的候选版。** 上方稳定版 DMG 仍为 4.3.3。
+[4.4.0 更新记录](CHANGELOG.md#440---2027-01-01) · [发布核验记录](docs/RELEASING.md#440-release-verification--2027-01-01)
+
 在 **仪表盘 → 显示** 中选择**界面主题**，默认的**经典**保留原有界面。
 **明暗模式**沿用之前的跟随系统、浅色或深色设置。切换主题时颜色渐变过渡，
 打开系统的「减少动态效果」后直接切换。
@@ -81,12 +80,12 @@ Claude 仅检查本地文件，本次运行等待换号后产生的新报告。
 | 律动 | 切换服务查看大圆环。两个窗口都可用时，外环表示 5 小时，内环表示每周。 |
 
 **菜单栏弹窗**默认跟随界面主题，也可以在这里单独固定样式。
-在新弹窗的**更多操作**里可以用 Claude CLI 刷新一次、打开显示设置或退出。
+在五套新主题的**更多操作**里可以用 Claude CLI 刷新一次、打开显示设置或退出。
 CLI 读取可能消耗 Token 和额度。**额度详情**提供完整重置时间和预测说明。
 新弹窗标明 Claude 的来源和报告距今时间。当前模型额度偏低时，收起模型列表
 也能看到剩余比例最低的模型、窗口和读数。
 切换主题会保留菜单栏固定项、状态颜色、语言和刷新设置。详见
-[候选版验收清单](docs/4.4.0-ACCEPTANCE.md)。
+[主题与安装验收记录](docs/4.4.0-ACCEPTANCE.md)。
 
 Claude 上次报告的额度窗口全部过期后，五套新主题各自用中性色展示
 **上次用量记录**，同时标出报告时间和**当前额度未知**。历史读数不参与提醒或预测。
@@ -176,7 +175,7 @@ Claude 上次报告的额度窗口全部过期后，五套新主题各自用中�
   显示和展开状态仅在本次运行中保留。
 - 分别自定义充足、偏低、紧张和无可用数据时的错误颜色。额度颜色阈值固定为 50% 和 20%，
   与通知阈值独立；恢复默认颜色不会改变其他偏好。
-- 支持**跟随系统、Terminal Dark、Terminal Light**外观及 **English、简体中文**。
+- **明暗模式**可选**跟随系统、浅色、深色**，独立于界面主题。支持 **English、简体中文**。
   仪表盘提供 900×600、1280×720、1440×810、1920×1080 逻辑点预设，并适配当前屏幕。
 - 两个受支持的安装位置都可设置**登录时启动**。**关于**页展示并复制实际运行的版本与 build；
   **诊断**页可按用户操作复制经过脱敏的信息。
@@ -262,8 +261,8 @@ Claude 监控每次只显示**一份已接受的报告**：
 
 ## 安装
 
-已发布稳定版为 [`v4.3.3 (37)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)，
-于 **2026-12-31**（墨尔本时间）发布，提供 Universal 2 DMG 和同一附注标签的源码。
+已发布稳定版为 [`v4.4.0 (38)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0)，
+于 **2027-01-01**（墨尔本时间）发布，提供 Universal 2 DMG 和同一附注标签的源码。
 下方下载链接和克隆命令都指向该版本。后续文档更新不会移动标签或替换已发布的文件。
 
 DMG **未签名，也未经过 Apple 公证**。内部 App 只有 ad-hoc Hardened Runtime 签名，
@@ -290,27 +289,27 @@ Codex94 可以使用 `/Applications/ChatGPT.app` 或 `/Applications/Codex.app`
 
 ### 安装 Universal DMG
 
-请从 [`v4.3.3` Release 页面](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3)
+请从 [`v4.4.0` Release 页面](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0)
 下载以下两个正式资产：
 
-- `Codex94-4.3.3-macos-universal-unnotarized.dmg`
-- `Codex94-4.3.3-SHA256SUMS.txt`
+- `Codex94-4.4.0-macos-universal-unnotarized.dmg`
+- `Codex94-4.4.0-SHA256SUMS.txt`
 
 DMG 支持 Apple Silicon（`arm64`）与 Intel（`x86_64`），最低系统为 macOS 14。
 打开前先验证 checksum：
 
 ```bash
-shasum -a 256 -c Codex94-4.3.3-SHA256SUMS.txt
+shasum -a 256 -c Codex94-4.4.0-SHA256SUMS.txt
 ```
 
 如已安装 GitHub CLI，还可验证该 DMG 来自本仓库的 GitHub workflow 与提交：
 
 ```bash
-gh attestation verify Codex94-4.3.3-macos-universal-unnotarized.dmg \
+gh attestation verify Codex94-4.4.0-macos-universal-unnotarized.dmg \
   -R DEFY-AN94/codex94 \
   --signer-workflow DEFY-AN94/codex94/.github/workflows/ci.yml \
   --source-ref refs/heads/main \
-  --source-digest e3377ace0c60aade0303dd2d4ca5f274383733b0 \
+  --source-digest dd8fdb68e40c5cb30d3766c24239acc65cf4d388 \
   --deny-self-hosted-runners
 ```
 
@@ -331,7 +330,7 @@ Attestation 只证明构建来源，不代表 Apple 签名、公证、恶意软�
 仓库公开，无需 GitHub 认证。Clone 当前已发布的稳定源码标签：
 
 ```bash
-git clone --branch v4.3.3 --depth 1 https://github.com/DEFY-AN94/codex94.git
+git clone --branch v4.4.0 --depth 1 https://github.com/DEFY-AN94/codex94.git
 ```
 
 然后构建所选标签：

@@ -1,7 +1,7 @@
 # Release workflow: source + technical-user DMG
 
-The published stable version is [`v4.3.3 (37)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3),
-released on 2026-12-31 (Australia/Melbourne). Later docs-only commits do not
+The published stable version is [`v4.4.0 (38)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0),
+released on 2027-01-01 (Australia/Melbourne). Later docs-only commits do not
 move its tag or regenerate its assets. Keep public download and source-clone
 instructions on the published release until a later publication is confirmed.
 
@@ -35,14 +35,36 @@ the maintainer explicitly authorizes a different order, as recorded for the
 
 ## 4.4.0 candidate scope
 
-The unreleased 4.4.0 (38) candidate adds five optional Dashboard and menu
-panel themes on top of 4.3.3 (37). Gate 1 covers the feature branch and
-Draft PR only. The [acceptance checklist](4.4.0-ACCEPTANCE.md) separates
-synthetic checks, maintainer acceptance of the PR candidate, and future
-final-main package and installation checks. Record the exact candidate
-commit, merge ref/tree, run, checks and hashes on the Draft. Leave download
-links and previous release records in place. A rollback to 4.3.3 ignores
-the new theme keys and retains the existing appearance and quota cache.
+[PR #88](https://github.com/DEFY-AN94/codex94/pull/88) added five optional
+Dashboard and menu panel themes to 4.3.3 (37). The PR head
+`1a8c36555e998572ede37c9b15f61e3cc3ed89e1`, its
+[tested merge](https://github.com/DEFY-AN94/codex94/actions/runs/52997352475)
+`fedad4d9bb556461b15671fccc939fd2e4d1ba24` and the squash commit
+`ac045f905ff750f38a4d9750b8ffa4e6b19d76ad` share tree
+`c74c02df2e074e0c0a7c0dabff680ddc26406ce2`.
+
+The maintainer authorized local replacement and delegated the
+[candidate checks](4.4.0-ACCEPTANCE.md). The installed local Release build
+from `59dda19` matched the PR head's local rebuild across all eight files.
+Its executable SHA-256 was
+`710adbc9410fc5ffae2711a0b9fdfac66904acb85071d8b259c20bfed29328bf`.
+The separate [hosted PR package](https://github.com/DEFY-AN94/codex94/actions/runs/52997352475/artifacts/18344975939)
+had executable SHA-256
+`808aab30d9fde30cd808250f7e0c896d447f2c1b19d3455b1cd8e7c433e0c804`
+and DMG SHA-256
+`d590d1ca2b0e04442415270ab4a73865941e16a54b5a9a9e3aa42c0b57273bd2`.
+Both toolchains ran 809 XCTest cases, with one existing key-window skip
+and zero failures. All five hosted UI scenarios and the Windows probe
+passed. [CodeQL](https://github.com/DEFY-AN94/codex94/actions/runs/52997345211)
+passed for Actions, Python and Swift.
+
+The maintainer confirmed 2027-01-01 (Australia/Melbourne) and authorized
+the date review, annotated tag, two-asset Draft, final installation checks,
+publication as Latest and the subsequent documentation review. Final
+package and installation checks are in the
+[4.4.0 release record](#440-release-verification--2027-01-01).
+For rollback, 4.3.3 ignores the new theme preferences and retains the
+existing appearance and quota cache.
 
 ## 4.3.3 candidate scope
 
@@ -2599,3 +2621,91 @@ No quarantine attributes or system security settings were changed.
 
 Later documentation changes can advance main without moving this tag or
 replacing its assets.
+
+### 4.4.0 release verification — 2027-01-01
+
+[Codex94 v4.4.0 (38)](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0)
+became Latest on **2027-01-01 at 10:25:58** in Australia/Melbourne
+(`2026-12-31T23:25:58Z`). GitHub release `505928008` kept its draft ID and
+both asset IDs. The public release has the draft and prerelease flags off.
+The anonymous Latest page and API resolved to this release. The App's
+update parser ignored the draft, then recognized 4.4.0 as an upgrade from
+4.3.3 and resolved the Universal DMG.
+
+#### Release commit and checks
+
+- After [#88](https://github.com/DEFY-AN94/codex94/pull/88), the maintainer
+  confirmed the date. [#89](https://github.com/DEFY-AN94/codex94/pull/89)
+  updated only the changelog and acceptance documentation. Its head
+  `52f797b7df92d08319f28b73a9c265d2711b4e7f`,
+  [tested merge](https://github.com/DEFY-AN94/codex94/actions/runs/53020704245)
+  `403d79e1998fe4918b65dbc77dbd445222745dd9` and
+  [release commit](https://github.com/DEFY-AN94/codex94/commit/dd8fdb68e40c5cb30d3766c24239acc65cf4d388)
+  `dd8fdb68e40c5cb30d3766c24239acc65cf4d388` share tree
+  `e038d910c69a77cdb417fe2db3ea5d777a17a208`.
+- All 11 checks on the release commit passed. The
+  [main workflow](https://github.com/DEFY-AN94/codex94/actions/runs/53042466117) passed
+  on its first attempt. The [hosted release check](https://github.com/DEFY-AN94/codex94/actions/runs/53042466117/job/164244971231)
+  and the local release check each ran 809 XCTest cases. Both recorded
+  808 passes, one existing key-window skip and zero failures. The checks
+  covered 63 script tests, 12 synthetic installer cases, 13 compatibility
+  fixtures, the full-history scan and Universal packaging.
+- [CodeQL](https://github.com/DEFY-AN94/codex94/actions/runs/53042465580) passed
+  for Swift, Python and Actions on this commit.
+  [Windows](https://github.com/DEFY-AN94/codex94/actions/runs/53042466117/job/164244971458)
+  passed 203 synthetic assertions and built both architectures. The
+  separate Windows probe remains available in source only.
+- Display, Recovery, Token usage, Floating and Providers all passed.
+  Review covered 55 PNGs (49 distinct) and 45 JSON reports. All 43 recorded
+  revisions matched the release commit. The 38 binary hashes agreed within
+  their respective scenarios. Recovery verified click routes with a read-only
+  focus probe. Keyboard activation, localized tooltips and VoiceOver remain
+  outside this result. Providers used synthetic Claude reports.
+
+#### Tag, provenance and public downloads
+
+The annotated tag `v4.4.0` has object ID
+`aa2fee15ce9bbc05b2928a0e7af73e58c7ea4ffa`. Both its remote target and a
+fresh shallow clone resolved to the release commit above. The clone reported
+4.4.0 (38). GitHub's source ZIP and TAR.GZ each identified the same commit
+and matched the contents and executable modes of all 261 tracked files.
+
+| Manual asset | GitHub ID | Bytes | SHA-256 |
+| --- | ---: | ---: | --- |
+| [Universal DMG](https://github.com/DEFY-AN94/codex94/releases/download/v4.4.0/Codex94-4.4.0-macos-universal-unnotarized.dmg) | `980711590` | 4738282 | `f7e814f1e19637c953eabc4ec0e1c301ac2a58feb7814fbb48d35cd4d9a87cf3` |
+| [Checksum file](https://github.com/DEFY-AN94/codex94/releases/download/v4.4.0/Codex94-4.4.0-SHA256SUMS.txt) | `980711588` | 112 | `8966b93d5b2341d2b7403e5f951950e7cbf8f60dd7f581b0e2b365bf6fe54241` |
+
+The [main artifact](https://github.com/DEFY-AN94/codex94/actions/runs/53042466117/artifacts/18363105320)
+had ZIP SHA-256
+`9776cdbf448cad32ffc95fcad3d0d841be623cddb71dcc8fb0c20b2eba5ecf5f`.
+The draft and anonymous public downloads matched the two files inside
+byte for byte. Their SHA-256 hashes also matched the GitHub API digests.
+The [attestation job](https://github.com/DEFY-AN94/codex94/actions/runs/53042466117/job/164251100007)
+produced [DMG provenance](https://github.com/DEFY-AN94/codex94/attestations/89565350).
+Verification bound the DMG digest to `.github/workflows/ci.yml`,
+`refs/heads/main`, the release commit, this run and a GitHub-hosted runner.
+The checksum file was verified separately.
+
+#### Installation and limits
+
+The DMG is unsigned and unnotarized. Read-only inspection found only
+`Codex94.app` and the Applications link. Both arm64 and x86_64 passed
+ad-hoc signature, Hardened Runtime and no-entitlement checks. The App
+executable SHA-256 is
+`808aab30d9fde30cd808250f7e0c896d447f2c1b19d3455b1cd8e7c433e0c804`.
+
+The local browser was signed out of GitHub and could not access the draft.
+The agent downloaded both assets by ID using the authenticated GitHub CLI.
+With the maintainer's authorization, the agent backed up the local build,
+verified a test extraction, replaced the copy in `/Applications` and
+launched the installed App via Launch Services on macOS 27.4. All eight
+installed files matched the verified main build before and after relaunch.
+The download carried no quarantine attribute and launched directly. The
+maintainer accepted the resulting limit on first-launch Gatekeeper evidence.
+No quarantine attributes or system security settings were changed.
+
+The [installed App checks](4.4.0-ACCEPTANCE.md) covered five themes in
+light and dark appearance through native accessibility actions with
+synthetic data. No real Claude account or CLI was used. The original display
+preferences and window position were restored. Later documentation commits
+can advance main without moving the release tag or replacing its assets.

@@ -2,8 +2,8 @@
 
 Codex94 is a macOS utility. It has no analytics, advertising, telemetry upload,
 crash-reporting SDK, system profiling, or Codex94-operated server. The published
-stable version is [`v4.3.3 (37)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.3.3),
-released on 2026-12-31 (Australia/Melbourne). It includes the user-triggered
+stable version is [`v4.4.0 (38)`](https://github.com/DEFY-AN94/codex94/releases/tag/v4.4.0),
+released on 2027-01-01 (Australia/Melbourne). It includes the user-triggered
 public GitHub release check described below, without automatic installation.
 
 ## Windows tray preview
@@ -550,7 +550,7 @@ browsed in the popover is held only for the current app run and is not written
 to `UserDefaults`. macOS may also store the Dashboard window frame and
 launch-at-login state.
 
-The 4.4.0 candidate adds two local UI preferences. `interfaceTheme.v1`
+Version 4.4.0 adds two local UI preferences. `interfaceTheme.v1`
 stores the chosen style (Classic by default). `popoverTheme.v1` stores an
 optional independent panel style. Following the interface removes the second
 key. The existing `theme` key still holds the light/dark/system preference.
