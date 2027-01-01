@@ -26,7 +26,8 @@ appearance directly.
   theme, returned to Overview and pressed the test process’s status item.
   ScreenCaptureKit captured each window separately in sRGB, without the
   pointer, desktop or other windows. The Dashboard is 1230 × 810 pixels.
-  The panel is 526 pixels wide and its height follows the content.
+  The smaller panel uses a 2× capture (1052 pixels wide) to keep its
+  labels sharp beside the Dashboard on high-density screens.
   The PNGs are the original window captures, with no cropping, compositing
   or retouching.
 
