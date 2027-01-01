@@ -73,11 +73,11 @@ between colors unless Reduce Motion is on.
 
 | Theme | Overview and menu bar panel |
 | --- | --- |
-| Grove | Compare the two services with a separate ring for each reported window. |
-| Nightfall | Select a remaining percentage to inspect its recent readings and forecast. |
-| Ledger | Compare percentages and reset times in aligned rows. Collapse a service in Overview. |
-| Glacier | Read the five-hour and weekly meters side by side in Overview and in compact rows in the panel. |
-| Orbit | Switch the large double ring between services. The outer track represents five hours and the inner track the week when both are available. |
+| [Grove](#grove) | Compare the two services with a separate ring for each reported window. |
+| [Nightfall](#nightfall) | Select a remaining percentage to inspect its recent readings and forecast. |
+| [Ledger](#ledger) | Compare percentages and reset times in aligned rows. Collapse a service in Overview. |
+| [Glacier](#glacier) | Read the five-hour and weekly meters side by side in Overview and in compact rows in the panel. |
+| [Orbit](#orbit) | Switch the large double ring between services. The outer track represents five hours and the inner track the week when both are available. |
 
 **Menu bar panel** follows the interface theme by default. You can also
 pin a different style here. In any of the five new layouts, use **More actions**
@@ -97,17 +97,115 @@ animation opens it again as soon as the animation finishes.
 
 ## Screenshots
 
-**Codex alone** and **Codex with Claude Code** during 4.3.2 (36) testing.
-These examples use synthetic quotas, reset dates and Token counts.
-[Capture details and previous versions](docs/images/readme/PROVENANCE.md)
+Captured on macOS with Codex94 4.4.0 (38) and synthetic Codex and Claude data.
+Each pair shows the **Dashboard overview** on the left and the **menu bar panel** on the right. [Capture details and checksums](docs/images/readme/PROVENANCE.md)
+
+The images follow your GitHub appearance. Use the **Light** and **Dark** links below each pair to view the full-size screenshots.
+
+### Grove
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/grove-en-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/grove-en-light-dashboard.png" width="59%" alt="Grove Dashboard with separate Codex and Claude cards and a ring for each quota window">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/grove-en-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/grove-en-light-menu.png" width="38%" alt="Grove menu bar panel with five-hour and weekly rings for both services">
+  </picture>
+</p>
+
+<p align="center">
+  Dashboard　<a href="docs/images/readme/4.4.0/grove-en-light-dashboard.png" title="Grove · Dashboard · Light">Light</a> / <a href="docs/images/readme/4.4.0/grove-en-dark-dashboard.png" title="Grove · Dashboard · Dark">Dark</a>
+  &nbsp; | &nbsp;
+  Menu bar panel　<a href="docs/images/readme/4.4.0/grove-en-light-menu.png" title="Grove · Menu bar panel · Light">Light</a> / <a href="docs/images/readme/4.4.0/grove-en-dark-menu.png" title="Grove · Menu bar panel · Dark">Dark</a>
+</p>
+
+### Nightfall
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/nightfall-en-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/nightfall-en-light-dashboard.png" width="57%" alt="Nightfall Dashboard with four quota readings above the selected Codex five-hour trend">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/nightfall-en-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/nightfall-en-light-menu.png" width="40%" alt="Nightfall menu bar panel with both services and a compact trend chart">
+  </picture>
+</p>
+
+<p align="center">
+  Dashboard　<a href="docs/images/readme/4.4.0/nightfall-en-light-dashboard.png" title="Nightfall · Dashboard · Light">Light</a> / <a href="docs/images/readme/4.4.0/nightfall-en-dark-dashboard.png" title="Nightfall · Dashboard · Dark">Dark</a>
+  &nbsp; | &nbsp;
+  Menu bar panel　<a href="docs/images/readme/4.4.0/nightfall-en-light-menu.png" title="Nightfall · Menu bar panel · Light">Light</a> / <a href="docs/images/readme/4.4.0/nightfall-en-dark-menu.png" title="Nightfall · Menu bar panel · Dark">Dark</a>
+</p>
+
+### Ledger
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/ledger-en-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/ledger-en-light-dashboard.png" width="57%" alt="Ledger Dashboard with Codex and Claude quota, reset times and time left in columns">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/ledger-en-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/ledger-en-light-menu.png" width="40%" alt="Ledger menu bar panel with the remaining quota and reset time for each window">
+  </picture>
+</p>
+
+<p align="center">
+  Dashboard　<a href="docs/images/readme/4.4.0/ledger-en-light-dashboard.png" title="Ledger · Dashboard · Light">Light</a> / <a href="docs/images/readme/4.4.0/ledger-en-dark-dashboard.png" title="Ledger · Dashboard · Dark">Dark</a>
+  &nbsp; | &nbsp;
+  Menu bar panel　<a href="docs/images/readme/4.4.0/ledger-en-light-menu.png" title="Ledger · Menu bar panel · Light">Light</a> / <a href="docs/images/readme/4.4.0/ledger-en-dark-menu.png" title="Ledger · Menu bar panel · Dark">Dark</a>
+</p>
+
+### Glacier
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/glacier-en-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/glacier-en-light-dashboard.png" width="58%" alt="Glacier Dashboard with side-by-side five-hour and weekly meters for each service">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/glacier-en-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/glacier-en-light-menu.png" width="39%" alt="Glacier menu bar panel with a card for each service and a link to Claude source details">
+  </picture>
+</p>
+
+<p align="center">
+  Dashboard　<a href="docs/images/readme/4.4.0/glacier-en-light-dashboard.png" title="Glacier · Dashboard · Light">Light</a> / <a href="docs/images/readme/4.4.0/glacier-en-dark-dashboard.png" title="Glacier · Dashboard · Dark">Dark</a>
+  &nbsp; | &nbsp;
+  Menu bar panel　<a href="docs/images/readme/4.4.0/glacier-en-light-menu.png" title="Glacier · Menu bar panel · Light">Light</a> / <a href="docs/images/readme/4.4.0/glacier-en-dark-menu.png" title="Glacier · Menu bar panel · Dark">Dark</a>
+</p>
+
+### Orbit
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/orbit-en-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/orbit-en-light-dashboard.png" width="57%" alt="Orbit Dashboard with nested Codex quota rings and a Claude summary below">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/orbit-en-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/orbit-en-light-menu.png" width="40%" alt="Orbit menu bar panel with a pair of nested rings for each service">
+  </picture>
+</p>
+
+<p align="center">
+  Dashboard　<a href="docs/images/readme/4.4.0/orbit-en-light-dashboard.png" title="Orbit · Dashboard · Light">Light</a> / <a href="docs/images/readme/4.4.0/orbit-en-dark-dashboard.png" title="Orbit · Dashboard · Dark">Dark</a>
+  &nbsp; | &nbsp;
+  Menu bar panel　<a href="docs/images/readme/4.4.0/orbit-en-light-menu.png" title="Orbit · Menu bar panel · Light">Light</a> / <a href="docs/images/readme/4.4.0/orbit-en-dark-menu.png" title="Orbit · Menu bar panel · Dark">Dark</a>
+</p>
+
+<details>
+<summary>Earlier screenshots from 4.3.2 · Classic panels, floating window and Token usage</summary>
+
+These examples use synthetic data from 4.3.2 (36) testing.
 
 <p align="center">
   <a href="docs/images/readme/popover-4.3.2-en.png"><img src="docs/images/readme/popover-4.3.2-en.png" width="56%" alt="Codex popover with a quota model selector, five-hour and weekly windows, and available manual resets"></a>
   <a href="docs/images/readme/providers-both-4.3.2-en.png"><img src="docs/images/readme/providers-both-4.3.2-en.png" width="38%" alt="Codex and Claude Code in one popover, each with its own quota and reset times"></a>
 </p>
-
-<details>
-<summary>Explore the floating window, Overview, Token usage and chart styles</summary>
 
 <p align="center">
   <a href="docs/images/readme/floating-expanded-4.3.2-en.png"><img src="docs/images/readme/floating-expanded-4.3.2-en.png" width="480" alt="Expanded floating window with weekly quota, available resets and a Dashboard shortcut"></a>

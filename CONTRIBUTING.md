@@ -383,7 +383,8 @@ Report source/static checks, compiled tests, GUI smoke, screenshots, and release
 status separately, tied to the actual candidate tree and artifacts. For pull
 requests, record the PR head SHA and the exact tested merge SHA/tree separately;
 the default merge-ref artifact identifies the tested merge SHA, not the head.
-The READMEs use reviewed synthetic captures from the `4.3.2 (36)` candidate.
+The READMEs show the five `4.4.0 (38)` themes in both languages and retain
+the `4.3.2 (36)` examples in a collapsible section.
 Keep the [screenshot record](docs/images/readme/PROVENANCE.md) with the
 source revision, CI run, App and image hashes. It also identifies the
 archived menu-bar, popover, Dashboard and Token statistics examples.

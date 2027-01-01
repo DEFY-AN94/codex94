@@ -1,8 +1,66 @@
 # README screenshot provenance
 
+## 4.4.0 (38) · Dashboard and menu bar
+
+The [English](../../../README.md#screenshots) and
+[Simplified Chinese](../../../README.zh-CN.md#界面截图) galleries show the
+same five themes. Each pair contains a Dashboard Overview window and the
+panel opened from the corresponding menu bar item. The images follow the
+reader’s light or dark appearance. The links under each pair open either
+appearance directly.
+
+### Build and capture
+
+- Captured on 2027-01-01 (UTC) on a Mac running macOS 27.4. Xcode 27.3
+  built the Release configuration from
+  [`de9ab957f06f72595b8499bfa0df45f4fffaa78f`](https://github.com/DEFY-AN94/codex94/commit/de9ab957f06f72595b8499bfa0df45f4fffaa78f).
+  The App and project sources match the
+  [v4.4.0 release commit](https://github.com/DEFY-AN94/codex94/commit/dd8fdb68e40c5cb30d3766c24239acc65cf4d388).
+- A separate bundle identifier isolated preferences from the daily App.
+  The local executable SHA-256 was
+  `3488bb866533050b8a90dc9a234ce76e8435390032e0e2547dc4916be58b3fe3`.
+  The [release workflow](https://github.com/DEFY-AN94/codex94/actions/runs/53042466117)
+  identifies the distributed build. The images here came from the local
+  session, with no instrumentation or changes to the UI source.
+- Native macOS accessibility actions selected the language, appearance and
+  theme, returned to Overview and pressed the test process’s status item.
+  ScreenCaptureKit captured each window separately in sRGB, without the
+  pointer, desktop or other windows. The Dashboard is 1230 × 810 pixels.
+  The smaller panel uses a 2× capture (1052 pixels wide) to keep its
+  labels sharp beside the Dashboard on high-density screens.
+  The PNGs are the original window captures, with no cropping, compositing
+  or retouching.
+
+### Synthetic data and review
+
+- The process used a temporary home and separate configuration, runtime and
+  cache directories. A fake Codex app-server supplied two quota windows in
+  quota-only mode. Its readings changed over time so Nightfall could plot
+  the samples collected by the App. A synthetic local Claude Code cache
+  supplied the two Claude windows. Neither real provider CLI was used.
+- The final captures show 78% and 64% remaining for Codex and 67.5% and
+  42.5% for Claude. These represent the five-hour and weekly windows,
+  respectively. Report times, countdowns and trend spans reflect the
+  capture session and can differ between images.
+- Review covered all 40 images for legibility, correct language, theme,
+  window contents and privacy. PNG metadata checks restricted EXIF to
+  color space and dimensions. These examples demonstrate layout with
+  synthetic data. They cannot establish real account or service behavior.
+
+All files use `<theme>-<locale>-<appearance>-<surface>.png` under
+[`4.4.0/`](4.4.0/). The locale is `en` or `zh-Hans`, the appearance is
+`light` or `dark`, and the surface is `dashboard` or `menu`.
+[SHA-256 manifest](4.4.0/SHA256SUMS.txt) covers the five themes
+`grove`, `nightfall`, `ledger`, `glacier` and `orbit`. Verify the files
+from the repository root.
+
+```sh
+(cd docs/images/readme/4.4.0 && shasum -a 256 -c SHA256SUMS.txt)
+```
+
 ## 4.3.2 (36) candidate
 
-The current README images are unedited PNGs from [PR #82](https://github.com/DEFY-AN94/codex94/pull/82),
+The earlier README examples are unedited PNGs from [PR #82](https://github.com/DEFY-AN94/codex94/pull/82),
 [CI run 51848702385](https://github.com/DEFY-AN94/codex94/actions/runs/51848702385). Each scenario ran on a fresh
 GitHub-hosted macOS runner with synthetic data in quota-only mode. Each
 capture was reviewed for layout and privacy. The UI builds used the

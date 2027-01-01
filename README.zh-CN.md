@@ -66,11 +66,11 @@ Windows 实验独立于 macOS 安装包，不在后台监控，不自动查找�
 
 | 主题 | 总览与菜单栏弹窗 |
 | --- | --- |
-| 松林 | 每个已报告的额度窗口各用一个圆环，方便对比两个服务。 |
-| 夜航 | 点选剩余百分比，查看该窗口的近期读数与预测。 |
-| 纸墨 | 逐行对比剩余比例和重置时间，总览支持按服务折叠。 |
-| 冰川 | 总览并排显示 5 小时和每周进度条，弹窗用紧凑的横行显示。 |
-| 律动 | 切换服务查看大圆环。两个窗口都可用时，外环表示 5 小时，内环表示每周。 |
+| [松林](#松林) | 每个已报告的额度窗口各用一个圆环，方便对比两个服务。 |
+| [夜航](#夜航) | 点选剩余百分比，查看该窗口的近期读数与预测。 |
+| [纸墨](#纸墨) | 逐行对比剩余比例和重置时间，总览支持按服务折叠。 |
+| [冰川](#冰川) | 总览并排显示 5 小时和每周进度条，弹窗用紧凑的横行显示。 |
+| [律动](#律动) | 切换服务查看大圆环。两个窗口都可用时，外环表示 5 小时，内环表示每周。 |
 
 **菜单栏弹窗**默认跟随界面主题，也可以在这里单独固定样式。
 在五套新主题的**更多操作**里可以用 Claude CLI 刷新一次、打开显示设置或退出。
@@ -86,17 +86,115 @@ Claude 上次报告的额度窗口全部过期后，五套新主题各自用中�
 
 ## 界面截图
 
-以下是 4.3.2 (36) 测试期间的**单服务面板**和**双服务面板**（英文）。
-额度、重置日期和 Token 用量均为合成数据。
-[查看截图来源与历史版本](docs/images/readme/PROVENANCE.md)
+下面是 Codex94 4.4.0（38）的 macOS 实机截图。Codex 和 Claude 均使用模拟数据。
+每组左侧是**仪表盘总览**，右侧是**菜单栏弹窗**。[截图来源与校验值](docs/images/readme/PROVENANCE.md)
+
+图片跟随 GitHub 的明暗模式。点击每组下方的「浅色」或「深色」可查看对应原图。
+
+### 松林
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/grove-zh-Hans-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/grove-zh-Hans-light-dashboard.png" width="59%" alt="松林仪表盘用两张卡片和四个圆环对照 Codex、Claude 的额度">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/grove-zh-Hans-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/grove-zh-Hans-light-menu.png" width="38%" alt="松林菜单栏弹窗按服务排列 5 小时与每周额度圆环">
+  </picture>
+</p>
+
+<p align="center">
+  仪表盘　<a href="docs/images/readme/4.4.0/grove-zh-Hans-light-dashboard.png" title="松林 · 仪表盘 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/grove-zh-Hans-dark-dashboard.png" title="松林 · 仪表盘 · 深色">深色</a>
+  &nbsp; | &nbsp;
+  菜单栏弹窗　<a href="docs/images/readme/4.4.0/grove-zh-Hans-light-menu.png" title="松林 · 菜单栏弹窗 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/grove-zh-Hans-dark-menu.png" title="松林 · 菜单栏弹窗 · 深色">深色</a>
+</p>
+
+### 夜航
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/nightfall-zh-Hans-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/nightfall-zh-Hans-light-dashboard.png" width="57%" alt="夜航仪表盘在四个额度读数下展示 Codex 的 5 小时额度趋势">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/nightfall-zh-Hans-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/nightfall-zh-Hans-light-menu.png" width="40%" alt="夜航菜单栏弹窗显示两项服务的剩余额度和小型趋势图">
+  </picture>
+</p>
+
+<p align="center">
+  仪表盘　<a href="docs/images/readme/4.4.0/nightfall-zh-Hans-light-dashboard.png" title="夜航 · 仪表盘 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/nightfall-zh-Hans-dark-dashboard.png" title="夜航 · 仪表盘 · 深色">深色</a>
+  &nbsp; | &nbsp;
+  菜单栏弹窗　<a href="docs/images/readme/4.4.0/nightfall-zh-Hans-light-menu.png" title="夜航 · 菜单栏弹窗 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/nightfall-zh-Hans-dark-menu.png" title="夜航 · 菜单栏弹窗 · 深色">深色</a>
+</p>
+
+### 纸墨
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/ledger-zh-Hans-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/ledger-zh-Hans-light-dashboard.png" width="57%" alt="纸墨仪表盘分列显示 Codex 与 Claude 的剩余额度、重置时间和倒计时">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/ledger-zh-Hans-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/ledger-zh-Hans-light-menu.png" width="40%" alt="纸墨菜单栏弹窗按行对齐各个窗口的剩余额度和重置时间">
+  </picture>
+</p>
+
+<p align="center">
+  仪表盘　<a href="docs/images/readme/4.4.0/ledger-zh-Hans-light-dashboard.png" title="纸墨 · 仪表盘 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/ledger-zh-Hans-dark-dashboard.png" title="纸墨 · 仪表盘 · 深色">深色</a>
+  &nbsp; | &nbsp;
+  菜单栏弹窗　<a href="docs/images/readme/4.4.0/ledger-zh-Hans-light-menu.png" title="纸墨 · 菜单栏弹窗 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/ledger-zh-Hans-dark-menu.png" title="纸墨 · 菜单栏弹窗 · 深色">深色</a>
+</p>
+
+### 冰川
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/glacier-zh-Hans-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/glacier-zh-Hans-light-dashboard.png" width="58%" alt="冰川仪表盘按服务分组，并排展示 5 小时和每周进度条">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/glacier-zh-Hans-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/glacier-zh-Hans-light-menu.png" width="39%" alt="冰川菜单栏弹窗展示两张服务卡片及 Claude 来源详情入口">
+  </picture>
+</p>
+
+<p align="center">
+  仪表盘　<a href="docs/images/readme/4.4.0/glacier-zh-Hans-light-dashboard.png" title="冰川 · 仪表盘 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/glacier-zh-Hans-dark-dashboard.png" title="冰川 · 仪表盘 · 深色">深色</a>
+  &nbsp; | &nbsp;
+  菜单栏弹窗　<a href="docs/images/readme/4.4.0/glacier-zh-Hans-light-menu.png" title="冰川 · 菜单栏弹窗 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/glacier-zh-Hans-dark-menu.png" title="冰川 · 菜单栏弹窗 · 深色">深色</a>
+</p>
+
+### 律动
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/orbit-zh-Hans-dark-dashboard.png">
+    <img src="docs/images/readme/4.4.0/orbit-zh-Hans-light-dashboard.png" width="57%" alt="律动仪表盘以双环显示 Codex 额度，下方是 Claude 额度摘要">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme/4.4.0/orbit-zh-Hans-dark-menu.png">
+    <img src="docs/images/readme/4.4.0/orbit-zh-Hans-light-menu.png" width="40%" alt="律动菜单栏弹窗用两组内外环分别显示 Codex 和 Claude 额度">
+  </picture>
+</p>
+
+<p align="center">
+  仪表盘　<a href="docs/images/readme/4.4.0/orbit-zh-Hans-light-dashboard.png" title="律动 · 仪表盘 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/orbit-zh-Hans-dark-dashboard.png" title="律动 · 仪表盘 · 深色">深色</a>
+  &nbsp; | &nbsp;
+  菜单栏弹窗　<a href="docs/images/readme/4.4.0/orbit-zh-Hans-light-menu.png" title="律动 · 菜单栏弹窗 · 浅色">浅色</a> / <a href="docs/images/readme/4.4.0/orbit-zh-Hans-dark-menu.png" title="律动 · 菜单栏弹窗 · 深色">深色</a>
+</p>
+
+<details>
+<summary>4.3.2 历史截图 · 经典面板、悬浮窗与 Token 统计</summary>
+
+以下示例来自 4.3.2（36）测试，使用模拟数据。双服务弹窗、悬浮窗和图表为英文。
 
 <p align="center">
   <a href="docs/images/readme/popover-4.3.2-zh-Hans.png"><img src="docs/images/readme/popover-4.3.2-zh-Hans.png" width="57%" alt="Codex 弹出面板，显示额度模型选择、五小时和每周额度及可用的手动重置次数"></a>
   <a href="docs/images/readme/providers-both-4.3.2-en.png"><img src="docs/images/readme/providers-both-4.3.2-en.png" width="36%" alt="英文双服务弹出面板，分别显示 Codex 和 Claude Code 的剩余额度与重置时间"></a>
 </p>
-
-<details>
-<summary>查看悬浮窗、总览、Token 统计和图表样式</summary>
 
 <p align="center">
   <a href="docs/images/readme/floating-expanded-4.3.2-en.png"><img src="docs/images/readme/floating-expanded-4.3.2-en.png" width="480" alt="展开后的英文悬浮窗，显示每周额度、可用重置次数和仪表盘入口"></a>
